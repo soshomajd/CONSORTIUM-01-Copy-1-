@@ -16,7 +16,12 @@ import { ProductOfferBenefits } from "@/app/components/ProductOfferBenefits";
 import { ProductCartControl } from "@/app/components/ProductCartControl";
 import { ProductUpsellDialog } from "@/app/components/ProductUpsellDialog";
 import { SimilarProducts } from "@/app/components/SimilarProducts";
+import { ProductListButton } from "@/app/components/ProductLists";
+import { ProductShareDialog } from "@/app/components/ProductShareDialog";
+import { ProductActionNotice, showProductActionNotice } from "@/app/components/ProductActionNotice";
+import { ProductImageGallery } from "@/app/components/ProductImageGallery";
 import productFavoriteIcon from "@/assets/icons/product-favorite-black.svg";
+import productFavoriteActiveIcon from "@/assets/icons/product-favorite-selected.svg";
 import productShareIcon from "@/assets/icons/product-share-black.svg";
 import productCompareIcon from "@/assets/icons/product-compare-black.svg";
 import productNotificationIcon from "@/assets/icons/product-notification-black.svg";
@@ -82,6 +87,8 @@ export function ProductPage() {
   const { name } = useParams<{ name: string }>();
   const navigate = useNavigate();
   const [selected, setSelected] = useState(0);
+  const [favorite, setFavorite] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [added, setAdded] = useState(false);
   const [upsellOpen, setUpsellOpen] = useState(false);
   const purchaseCardRef = useRef<HTMLDivElement>(null);
@@ -117,13 +124,13 @@ export function ProductPage() {
           <button onClick={() => navigate("/")} className="mt-4 text-[#3d1a6e] underline" style={F}>بازگشت</button>
         </div>
       ) : (
-        <div className={`min-w-0 max-w-[1380px] mx-auto py-6 ${p.code === "6130" ? "pb-4 sm:pb-16" : "pb-16"} ${usesDetailedProductLayout(p.code) ? "w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)]" : "w-full px-4 sm:px-6"}`}>
+        <div className={`min-w-0 max-w-[1380px] mx-auto py-6 ${p.code === "6130" ? "pb-4 sm:pb-16" : "pb-16"} ${usesDetailedProductLayout(p.code) ? "w-[calc(100%-2rem)]" : "w-full px-4 sm:px-6"}`}>
 
           {/* ── Main layout: [image+thumbnails] | info ── */}
           <div className={`flex flex-col xl:flex-row xl:justify-between gap-6 items-start ${usesDetailedProductLayout(p.code) ? "xl:gap-[30px]" : ""}`}>
 
             {/* ══ Image section (right in RTL = first in DOM) ══ */}
-            <div className={`w-full min-w-0 flex flex-col ${usesDetailedProductLayout(p.code) ? "mx-auto max-w-[592px] xl:mx-0 xl:w-[592px] xl:flex-none" : "xl:flex-1"}`}>
+            <div className={`w-full min-w-0 flex flex-col ${usesDetailedProductLayout(p.code) ? "mx-auto max-w-[592px] xl:mx-0 xl:w-[43%] xl:flex-none" : "xl:flex-1"}`}>
 
               {usesDetailedProductLayout(p.code) && p.code !== "6130" && (
                 <div
@@ -159,6 +166,9 @@ export function ProductPage() {
                 </div>
               )}
 
+              {usesDetailedProductLayout(p.code) ? (
+                <ProductImageGallery images={p.imgs} selected={selected} onSelect={setSelected} productName={toPersianDigits(p.name ?? name ?? p.code)} />
+              ) : (
               <div className="flex w-full min-w-0 items-start gap-3" data-product-gallery>
 
                 {/* Thumbnail strip — right side of image area, scrollable */}
@@ -205,6 +215,7 @@ export function ProductPage() {
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             {/* ══ LEFTMOST: info panel (last in RTL DOM) ══ */}
@@ -223,7 +234,7 @@ export function ProductPage() {
               </div>}
 
               {/* Product name / code heading */}
-              <div className={`flex w-full items-end justify-between gap-3 pb-3 mb-4 border-b border-gray-200 ${usesDetailedProductLayout(p.code) ? "flex-wrap sm:col-span-2 sm:flex-nowrap xl:min-h-[66px]" : ""}`}>
+              <div data-product-heading className={`flex w-full items-end justify-between gap-3 pb-3 mb-4 border-b border-gray-200 ${usesDetailedProductLayout(p.code) ? "flex-wrap sm:col-span-2 sm:flex-nowrap xl:min-h-[66px]" : ""}`}>
                 <div className="min-w-0" style={F}>
                   {usesDetailedProductLayout(p.code) && (
                     <nav aria-label="مسیر کالا" data-product-breadcrumb className="mb-1 text-[13px] font-normal leading-6 text-gray-500">
@@ -249,10 +260,11 @@ export function ProductPage() {
                       { label: "اطلاع‌رسانی محصول", icon: productNotificationIcon },
                       { label: "مقایسه محصول", icon: productCompareIcon },
                     ].map(({ label, icon }, index) => (
-                      <button key={`${label}-${index}`} type="button" aria-label={label} title={label} className="flex h-11 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-[#CA165C] motion-reduce:transition-none">
-                        <img src={icon} alt="" aria-hidden="true" width={88 / 3} height={88 / 3} className="size-[29.3333px] object-contain" />
+                      <button key={`${label}-${index}`} type="button" aria-label={label} aria-pressed={index === 0 ? favorite : undefined} onClick={index === 0 ? () => { setFavorite(!favorite); showProductActionNotice(favorite ? "کالا از علاقه‌مندی‌های شما حذف شد." : "کالا به علاقه‌مندی‌های شما اضافه شد.") } : index === 1 ? () => { setShareOpen(true); showProductActionNotice("برای اشتراک‌گذاری، لینک محصول را کپی کنید.") } : index === 3 ? () => navigate("/compare") : undefined} className="flex h-11 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-transparent focus-visible:outline-2 focus-visible:outline-[#CA165C]">
+                        <img src={index === 0 && favorite ? productFavoriteActiveIcon : icon} alt="" aria-hidden="true" width={88 / 3} height={88 / 3} className="size-[29.3333px] shrink-0 object-contain" />
                       </button>
                     ))}
+                    <ProductListButton product={{ code: p.code, name: toPersianDigits(p.name ?? p.code), img: p.imgs[0], price: p.price }} />
                   </div>
                 </div>}
               </div>
@@ -446,6 +458,7 @@ export function ProductPage() {
           <ProductMeta key={p.code} name={name ?? ""} code={p.code} album={p.album} color={p.color} onReviewAdded={p.code === "6130" ? rating => setNewReviewRatings(previous => [...previous, rating]) : undefined} />
         </div>
       )}
+      {p && usesDetailedProductLayout(p.code) && <><ProductActionNotice key={p.code} /><ProductShareDialog open={shareOpen} onOpenChange={setShareOpen} /></>}
       {p?.code === "6135" && <ProductUpsellDialog addedProduct={{ img: p.imgs[0], name: p.name ?? p.code }} open={upsellOpen} onOpenChange={setUpsellOpen} products={relatedProducts} onAfterClose={() => purchaseCardRef.current?.querySelector<HTMLButtonElement>("button")?.focus()} />}
     </div>
   );

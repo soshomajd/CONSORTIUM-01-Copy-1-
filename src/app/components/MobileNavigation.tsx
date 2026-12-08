@@ -14,6 +14,7 @@ import {
   ChevronLeft,
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet"
+import { ProfileMenuIcon } from "./ProfileMenuIcon"
 import mobileProfileIcon from "@/assets/icons/mobile-nav-profile.svg"
 import mobileCartIcon from "@/assets/icons/mobile-nav-cart.svg"
 import mobileCategoriesIcon from "@/assets/icons/mobile-nav-categories.svg"
@@ -27,7 +28,7 @@ const accountLinks = [
   { key: "profile", title: "تنظیمات حساب کاربری", icon: User },
   { key: "orders", title: "سفارش‌ها", icon: ShoppingCart },
   { key: "notifs", title: "اعلانات", icon: Bell },
-  { key: "wishlist", title: "علاقه‌مندی‌ها", icon: Heart },
+  { key: "lists", title: "لیست‌ها", icon: ClipboardList },
   { key: "quick", title: "سفارش سریع", icon: Zap },
   { key: "return", title: "ثبت درخواست مرجوعی", icon: RefreshCw },
   { key: "returns", title: "لیست درخواست‌های مرجوعی", icon: ClipboardList },
@@ -179,7 +180,7 @@ export function MobileNavigation({
                   navigate(`/profile?section=${key}`)
                 }}
               >
-                <Icon size={25} strokeWidth={1.5} />
+                <ProfileMenuIcon section={key} fallback={<Icon size={25} strokeWidth={1.5} />} />
                 <span>{title}</span>
               </button>
             ))}

@@ -294,7 +294,7 @@ export function ComparePage() {
                       {product ? (() => {
                         const quantity = quantities[product.id] ?? 1;
                         return (
-                          <div className="relative -top-[36px] flex h-full min-h-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-2 shadow-[0_4px_18px_rgba(30,41,57,0.05)] sm:min-h-[400px] sm:p-4">
+                          <div className="relative flex h-full min-h-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-2 shadow-[0_4px_18px_rgba(30,41,57,0.05)] sm:min-h-[400px] sm:p-4">
 
                             <Button
                               variant="ghost"
@@ -305,11 +305,11 @@ export function ComparePage() {
                             >
                               <X size={14} />
                             </Button>
-                            <div className="relative mb-3 h-28 overflow-hidden rounded-xl bg-gray-100 sm:h-56">
+                            <div className="relative mb-3 h-28 shrink-0 overflow-hidden rounded-xl bg-gray-50 sm:h-56">
                               <ImageWithFallback
                                 src={product.image}
                                 alt={product.name}
-                                className="h-full w-full object-cover"
+                                className="h-full w-full object-contain"
                               />
                             </div>
                             <div className="flex flex-1 flex-col text-center">

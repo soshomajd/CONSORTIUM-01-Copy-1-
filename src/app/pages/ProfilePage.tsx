@@ -1,6 +1,10 @@
 import { Fragment, useState, useRef, useEffect, useId } from "react";
 import type * as React from "react";
 import { useNavigate, useLocation } from "react-router";
+import { ProductListsSection } from "@/app/components/ProductLists";
+import { ProfileMenuIcon } from "@/app/components/ProfileMenuIcon";
+import { ProductCartControl } from "@/app/components/ProductCartControl";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/app/components/ui/tabs";
 import {
   User, ShoppingBag, Bell, Star, Zap, CornerUpLeft, List,
   CreditCard, Wallet, LogOut, Search, CheckCircle2, Plus, Minus, Check,
@@ -36,7 +40,7 @@ const menuItems = [
   { key: "profile",   label: "تنظیمات حساب کاربری",    icon: User,         color: "",              group: "تنظیمات" },
   { key: "orders",    label: "سفارش‌ها",                 icon: ShoppingBag,  color: "",              group: "داشبورد" },
   { key: "notifs",    label: "اعلانات",                  icon: Bell,         color: "",              group: "داشبورد" },
-  { key: "wishlist",  label: "لیست علاقه‌مندی‌ها",       icon: Star,         color: "",              group: "داشبورد" },
+  { key: "lists", label: "لیست‌ها", icon: List, color: "", group: "داشبورد" },
   { key: "quick",     label: "سفارش سریع",               icon: Zap,          color: "",              group: "داشبورد" },
   { key: "salesdb",    label: "آمار و ارقام",              icon: BarChart2,    color: "",              group: "داشبورد" },
   { key: "single-roll", label: "فروش تک رولی‌ها",       icon: Package,      color: "",              group: "داشبورد" },
@@ -219,7 +223,7 @@ function SurveyPanel({ orderId, onClose }: { orderId: string; onClose: () => voi
                       <button key={opt} onClick={() => selectOpt(opt)} disabled={animDir === "out"}
                         className="flex items-center justify-center rounded-xl border border-gray-200 bg-white px-2 py-3 text-center focus:border-gray-200"
                         style={F}>
-                        <span className="text-sm font-light" style={{ color: "#6a7282" }}>{opt}</span>
+                        <span className="text-sm font-normal" style={{ color: "#6a7282" }}>{opt}</span>
                       </button>
                   ))}
                 </div>
@@ -277,6 +281,10 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
   const submitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shippingDropRef = useRef<HTMLDivElement>(null);
   const products = getOrderReturnItems(order);
+  const selectedReturnTotal = products.reduce((total, item) =>
+    selectedUids.has(item.product.uid) && !reviewResults[item.product.uid]
+      ? total + (item.product.unitPrice ?? 0) * item.qty
+      : total, 0);
 
   useEffect(() => {
     const closeDropdown = (event: MouseEvent) => {
@@ -345,7 +353,7 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
   };
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[800px] rounded-2xl border border-gray-200 bg-white px-6 py-3 sm:px-7 sm:py-5" dir="rtl">
+    <div data-order-return-panel className="mx-auto w-full min-w-0 max-w-[800px] rounded-2xl border border-gray-200 bg-white px-3 py-3 sm:px-6 sm:py-5" dir="rtl">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[#1E2939]" style={F}>ثبت درخواست مرجوعی</h3>
         <button type="button" onClick={onClose} aria-label="بستن ثبت مرجوعی" className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[#CA165C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C]">
@@ -363,7 +371,7 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
             aria-invalid={Boolean(shippingError)}
             disabled={isSubmitting}
             onClick={() => setShippingMethodOpen(open => !open)}
-            className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 text-right text-sm font-light text-[#6A7282] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370080] ${shippingError ? "border-[#CA165C]" : "border-gray-300"}`}
+            className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 text-right text-sm font-normal text-[#6A7282] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370080] ${shippingError ? "border-[#CA165C]" : "border-gray-300"}`}
             style={F}
           >
             <span>{shippingMethod === "smart-distribution" ? "توزیع هوشمند" : "انتخاب کنید"}</span>
@@ -389,7 +397,7 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
                     setShippingMethodOpen(false);
                     setShippingError("");
                   }}
-                  className="w-full px-3 py-2.5 text-right text-sm font-light text-[#6A7282] hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#370080]"
+                  className="w-full px-3 py-2.5 text-right text-sm font-normal text-[#6A7282] hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#370080]"
                 >
                   توزیع هوشمند
                 </button>
@@ -400,22 +408,24 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
         {shippingError && <p role="alert" className="text-xs font-medium text-[#CA165C]" style={F}>{shippingError}</p>}
       </div>
 
-      <div className="w-full min-w-0 overflow-x-auto xl:overflow-x-visible" role="region" aria-label="جدول بررسی اقلام مرجوعی" tabIndex={0}>
-      <div className="flex w-full min-w-[800px] flex-col gap-2 xl:min-w-0">
-        <div className="grid grid-cols-4 rounded-2xl border border-gray-200 bg-white text-sm font-light leading-6 text-[#6A7282]" style={F}>
-          <span className="min-w-0 whitespace-nowrap px-1 py-4 text-right sm:px-2">محصول</span>
-          <span className="min-w-0 whitespace-nowrap px-1 py-4 text-center sm:px-2">UID</span>
-          <span className="min-w-0 whitespace-nowrap px-1 py-4 text-center sm:px-2">مرجوعی</span>
-          <span className="min-w-0 whitespace-nowrap px-1 py-4 text-center sm:px-2">پیغام بررسی</span>
+      <div className="w-full min-w-0" role="region" aria-label="جدول بررسی اقلام مرجوعی" tabIndex={0}>
+      <div className="flex w-full min-w-0 flex-col gap-2">
+        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.25fr)_minmax(0,0.95fr)_minmax(0,0.55fr)_minmax(0,0.9fr)] rounded-2xl border border-gray-200 bg-white text-xs font-light leading-5 text-[#6A7282] sm:text-sm sm:font-normal sm:leading-6" style={F}>
+          <span className="min-w-0 px-0.5 py-4 text-right sm:px-1.5">محصول</span>
+          <span className="min-w-0 px-0.5 py-4 text-center sm:px-1.5">UID</span>
+          <span className="min-w-0 px-0.5 py-4 text-center sm:px-1.5">قیمت</span>
+          <span className="min-w-0 px-0.5 py-4 text-center sm:px-1.5">مرجوعی</span>
+          <span className="min-w-0 px-0.5 py-4 text-center sm:px-1.5">پیغام بررسی</span>
         </div>
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <table className="w-full table-fixed border-collapse text-right" style={F}>
           <caption className="sr-only">اقلام قابل انتخاب برای مرجوعی سفارش {order.id}</caption>
-          <colgroup><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /></colgroup>
+          <colgroup><col className="w-[27%]" /><col className="w-1/4" /><col className="w-[19%]" /><col className="w-[11%]" /><col className="w-[18%]" /></colgroup>
           <thead className="sr-only">
             <tr>
               <th scope="col">محصول</th>
               <th scope="col">UID</th>
+              <th scope="col">قیمت</th>
               <th scope="col">مرجوعی</th>
               <th scope="col">پیغام بررسی</th>
             </tr>
@@ -427,18 +437,21 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
               const result = reviewResults[uid];
               return (
                 <tr key={product.id} aria-disabled={Boolean(result)} className="border-t border-gray-200 bg-white first:border-t-0">
-                  <td className="px-1 py-3 align-middle sm:px-2">
-                    <div className={`flex min-w-0 items-center gap-1 ${result ? "opacity-30" : ""}`}>
-                      <div className="size-8 shrink-0 overflow-hidden rounded-lg border border-gray-200">
+                  <td className="px-0.5 py-3.5 align-middle sm:px-1.5">
+                    <div className={`flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center ${result ? "opacity-30" : ""}`}>
+                      <div className="size-7 shrink-0 overflow-hidden rounded-lg border border-gray-200 sm:size-8">
                         <ImageWithFallback src={roll2} alt={product.name} className="h-full w-full object-cover" />
                       </div>
-                      <span className="block whitespace-nowrap text-sm font-medium leading-5 text-[#1E2939] sm:font-semibold">{product.name}</span>
+                      <span className="block min-w-0 break-words text-xs font-medium leading-5 text-[#1E2939] sm:text-sm sm:font-semibold">{product.name}</span>
                     </div>
                   </td>
-                  <td className="px-1 py-3 text-center align-middle sm:px-2">
-                    <span dir="ltr" className={`block whitespace-nowrap text-center text-sm font-medium tabular-nums text-[#1E2939] ${result ? "opacity-30" : ""}`}>{uid}</span>
+                  <td className="px-0.5 py-3.5 text-center align-middle sm:px-1.5">
+                    <span dir="ltr" className={`block break-all text-center text-xs font-medium leading-5 tabular-nums text-[#1E2939] sm:text-sm ${result ? "opacity-30" : ""}`}>{uid}</span>
                   </td>
-                  <td className="px-1 py-3 text-center align-middle sm:px-2">
+                  <td className={`px-0.5 py-3.5 text-center align-middle text-xs font-medium leading-5 tabular-nums text-[#1E2939] [overflow-wrap:anywhere] sm:px-1.5 sm:text-sm ${result ? "opacity-30" : ""}`}>
+                    {product.unitPrice !== undefined ? `${fmt(product.unitPrice)} تومان` : "—"}
+                  </td>
+                  <td className="px-0.5 py-3.5 text-center align-middle sm:px-1.5">
                     <Checkbox
                       checked={checked}
                       disabled={isSubmitting || Boolean(result)}
@@ -447,8 +460,8 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
                       className="mx-auto size-5 rounded-md border-gray-300 data-[state=checked]:border-[#CA165C] data-[state=checked]:bg-[#CA165C] data-[state=checked]:text-white disabled:opacity-30"
                     />
                   </td>
-                  <td className="px-1 py-3 text-center align-middle sm:px-2">
-                    <span role="status" className={`block whitespace-nowrap text-center text-sm leading-6 ${result === "success" ? "font-normal" : "font-medium"} ${result ? `bg-transparent px-1 py-2 sm:px-3 ${result === "success" ? "text-[#370080]" : "text-[#CA165C]"}` : ""}`}>
+                  <td className="px-0.5 py-3.5 text-center align-middle sm:px-1.5">
+                    <span role="status" className={`block break-words text-center text-xs leading-5 sm:text-sm sm:leading-6 ${result === "success" ? "font-normal" : "font-medium"} ${result ? `bg-transparent py-2 ${result === "success" ? "text-[#370080]" : "text-[#CA165C]"}` : ""}`}>
                       {result === "success" ? "با موفقیت ثبت شد." : result === "rejected" ? "به دلیل گذشت سی روز از ثبت خرید این رول، امکان مرجوعی وجود ندارد." : ""}
                     </span>
                   </td>
@@ -456,6 +469,13 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
               );
             })}
           </tbody>
+          <tfoot>
+            <tr className="border-t border-gray-200 text-xs font-semibold text-[#CA165C] sm:text-sm">
+              <th scope="row" colSpan={2} className="px-2 py-4 text-right">قیمت کل کالاهای انتخاب‌شده</th>
+              <td data-order-return-total className="px-0.5 py-4 text-center tabular-nums [overflow-wrap:anywhere] sm:px-1.5">{fmt(selectedReturnTotal)} تومان</td>
+              <td colSpan={2} />
+            </tr>
+          </tfoot>
         </table>
         </div>
       </div>
@@ -504,27 +524,27 @@ function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { or
           {/* Order details: amount/date, site/delivery codes, items/dispatch. */}
           <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6 sm:gap-y-2" style={F}>
             <div data-order-field="amount" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
-              <span className="shrink-0 text-sm font-light text-[#6A7282]">مبلغ:</span>
+              <span className="shrink-0 text-sm font-normal text-[#6A7282]">مبلغ:</span>
               <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{fmt(order.amount) + " \u062a\u0648\u0645\u0627\u0646"}</span>
             </div>
             <div data-order-field="date" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
-              <span className="shrink-0 text-sm font-light text-[#6A7282]">تاریخ:</span>
+              <span className="shrink-0 text-sm font-normal text-[#6A7282]">تاریخ:</span>
               <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.date}</span>
             </div>
             <div data-order-field="siteCode" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
-              <span className="shrink-0 text-sm font-light text-[#6A7282]">کد سفارش سایت:</span>
+              <span className="shrink-0 text-sm font-normal text-[#6A7282]">کد سفارش سایت:</span>
               <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.siteCode}</span>
             </div>
             <div data-order-field="deliveryCode" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
-              <span className="shrink-0 text-sm font-light text-[#6A7282]">کد تحویل:</span>
+              <span className="shrink-0 text-sm font-normal text-[#6A7282]">کد تحویل:</span>
               <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.deliveryCode}</span>
             </div>
             <div data-order-field="items" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
-              <span className="shrink-0 text-sm font-light text-[#6A7282]">تعداد اقلام:</span>
+              <span className="shrink-0 text-sm font-normal text-[#6A7282]">تعداد اقلام:</span>
               <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{fmt(order.items)}</span>
             </div>
             <div data-order-field="delivery" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
-              <span className="shrink-0 text-sm font-light text-[#6A7282]">زمان ارسال:</span>
+              <span className="shrink-0 text-sm font-normal text-[#6A7282]">زمان ارسال:</span>
               <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.delivery}</span>
             </div>
           </div>
@@ -718,7 +738,7 @@ function OrdersSection({ returnRequests, onReturnSubmit }: { returnRequests: Ret
           </button>
         ))}
       </div>
-      {query && <p role="status" className="mb-3 text-sm font-light text-[#6A7282]" style={F}>نتایج جستجو در همه سفارش‌ها</p>}
+      {query && <p role="status" className="mb-3 text-sm font-normal text-[#6A7282]" style={F}>نتایج جستجو در همه سفارش‌ها</p>}
       {activeTab === "returned" && !query ? (
         <ReturnListSection requests={returnRequests} embedded />
       ) : (
@@ -979,7 +999,7 @@ function QuickOrderSection() {
           <div className="mb-4 flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <div className="flex h-11 min-h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3">
               <Search size={16} className="shrink-0 text-[#6A7282]" aria-hidden="true" />
-              <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} type="search" aria-label="جستجو در نام یا کد طرح" placeholder="جستجو در نام یا کد طرح" className="h-full w-full min-w-0 flex-1 bg-transparent text-right text-sm font-light leading-6 text-[#6A7282] outline-none placeholder:text-[#6A7282]" style={{ ...F, fontSize: 14 }} />
+              <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} type="search" aria-label="جستجو در نام یا کد طرح" placeholder="جستجو در نام یا کد طرح" className="h-full w-full min-w-0 flex-1 bg-transparent text-right text-sm font-normal leading-6 text-[#6A7282] outline-none placeholder:text-[#6A7282]" style={{ ...F, fontSize: 14 }} />
             </div>
             <label htmlFor="quick-only-stock" className="flex min-h-8 shrink-0 cursor-pointer items-center gap-2 self-end sm:self-auto" style={F}>
               <span className="text-[13px] font-semibold text-[#CA165C]">فقط موجودها</span>
@@ -1020,18 +1040,18 @@ function QuickOrderSection() {
                   <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-[#6A7282]">محصولی یافت نشد</td></tr>
                 ) : paginated.map((p, i) => (
                   <tr key={p.id} className={`border-t border-gray-100 ${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}`}>
-                    <th scope="row" className="break-words px-2 py-2.5 text-right text-xs font-normal leading-5 text-[#6A7282] sm:px-3 sm:py-3.5 sm:text-sm sm:font-light"><span className="block">{p.name}</span><span className="mt-1 block whitespace-nowrap text-xs font-light tabular-nums leading-5 sm:hidden"><span className="sr-only">قیمت: </span>{p.price ? fmt(p.price) : "−"}</span></th>
+                    <th scope="row" className="break-words px-2 py-2.5 text-right text-xs font-normal leading-5 text-[#6A7282] sm:px-3 sm:py-3.5 sm:text-sm sm:font-normal"><span className="block">{p.name}</span><span className="mt-1 block whitespace-nowrap text-xs font-light tabular-nums leading-5 sm:hidden"><span className="sr-only">قیمت: </span>{p.price ? fmt(p.price) : "−"}</span></th>
                     <td className="px-0.5 py-2.5 sm:px-2 sm:py-3.5">
                       <div className="flex items-center justify-center gap-0.5 sm:gap-1">
                         <button type="button" aria-label={`افزایش تعداد ${p.name}`} onClick={() => { const q = (quantities[p.id] ?? 0) + 1; setQty(p.id, q); if (p.inStock) addToCart(1); }}
                           className="flex size-7 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-[#6A7282] transition-colors hover:border-[#370080] hover:bg-[#370080] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370080] sm:size-8"><Plus size={14} strokeWidth={1.5} aria-hidden="true" /></button>
-                        <span aria-live="polite" aria-atomic="true" className="min-w-3.5 text-center text-xs font-normal tabular-nums text-[#6A7282] sm:min-w-5 sm:text-sm sm:font-light">{fmt(quantities[p.id] ?? 0)}</span>
+                        <span aria-live="polite" aria-atomic="true" className="min-w-3.5 text-center text-xs font-normal tabular-nums text-[#6A7282] sm:min-w-5 sm:text-sm sm:font-normal">{fmt(quantities[p.id] ?? 0)}</span>
                         <button type="button" aria-label={`کاهش تعداد ${p.name}`} disabled={(quantities[p.id] ?? 0) === 0} onClick={() => { if ((quantities[p.id] ?? 0) > 0) { setQty(p.id, (quantities[p.id] ?? 0) - 1); if (p.inStock) addToCart(-1); } }}
                           className="flex size-7 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-[#6A7282] transition-colors hover:border-[#370080] hover:bg-[#370080] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-300 disabled:hover:bg-white disabled:hover:text-[#6A7282] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370080] sm:size-8"><Minus size={14} strokeWidth={1.5} aria-hidden="true" /></button>
                       </div>
                     </td>
                     <td className={`px-0.5 py-2.5 text-xs font-medium leading-5 sm:px-2 sm:py-3.5 sm:text-sm ${p.inStock ? "text-[#370080]" : "text-[#CA165C]"}`}>{p.inStock ? "دارد" : "ندارد"}</td>
-                    <td className="hidden whitespace-nowrap px-1 py-2.5 text-xs font-light tabular-nums leading-5 text-[#6A7282] sm:table-cell sm:px-2 sm:py-3.5 sm:text-sm">{p.price ? fmt(p.price) : "−"}</td>
+                    <td className="hidden whitespace-nowrap px-1 py-2.5 text-xs font-light tabular-nums leading-5 text-[#6A7282] sm:table-cell sm:px-2 sm:py-3.5 sm:text-sm sm:font-normal">{p.price ? fmt(p.price) : "−"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1056,16 +1076,41 @@ const mockWishlist: WishItem[] = [
   { id: 2, name: "موج آبی",  code: "212002", price: "۲،۶۰۰", img: roll2 },
 ];
 
-function WishlistSection() {
+function SavedListsSection() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const view = params.get("view") === "mine" || params.has("list") ? "mine" : "favorites";
+  const changeView = (next: string) => {
+    const search = new URLSearchParams(location.search);
+    search.set("section", "lists");
+    search.set("view", next);
+    search.delete("list");
+    navigate(`/profile?${search.toString()}`, { preventScrollReset: true });
+  };
+  return <div className="min-w-0" style={F}>
+    <ProfileSectionHeading><h1 className="text-right text-base font-black text-gray-900 sm:text-xl">لیست‌ها</h1></ProfileSectionHeading>
+    <div className="mb-5 h-px bg-gray-200" />
+    <Tabs dir="rtl" value={view} onValueChange={changeView} className={view === "favorites" ? "gap-[60px]" : "gap-5"}>
+      <TabsList aria-label="بخش‌های لیست‌ها" className="flex h-auto w-fit max-w-full justify-start gap-1.5 bg-transparent p-0 sm:gap-2">
+        {[{ value: "favorites", label: "لیست علاقه‌مندی‌ها" }, { value: "mine", label: "لیست‌های من" }].map(tab => <TabsTrigger key={tab.value} value={tab.value} className="h-auto flex-none shrink-0 whitespace-nowrap rounded-full border border-transparent bg-[#370080]/20 px-2.5 py-1.5 text-[15px] font-semibold leading-normal text-[#370080] shadow-none transition-all data-[state=active]:border-[#CA165C] data-[state=active]:bg-white data-[state=active]:text-[#CA165C] focus-visible:ring-[#CA165C]/20 sm:px-3 sm:py-2">{tab.label}</TabsTrigger>)}
+      </TabsList>
+      <TabsContent value="favorites" forceMount className="min-w-0 data-[state=inactive]:hidden"><WishlistSection embedded /></TabsContent>
+      <TabsContent value="mine" className="min-w-0"><ProductListsSection /></TabsContent>
+    </Tabs>
+  </div>;
+}
+
+function WishlistSection({ embedded = false }: { embedded?: boolean }) {
   const [items, setItems] = useState<WishItem[]>(mockWishlist);
   const remove = (id: number) => setItems(prev => prev.filter(i => i.id !== id));
 
   return (
     <div>
-      <ProfileSectionHeading><h1 className="text-right text-base font-black text-gray-900 sm:text-xl" style={F}>
+      {!embedded && <><ProfileSectionHeading><h1 className="text-right text-base font-black text-gray-900 sm:text-xl" style={F}>
         لیست علاقه مندی ها <span className="text-gray-400 font-normal text-base">({items.length})</span>
       </h1></ProfileSectionHeading>
-      <div className="h-px bg-gray-100 mb-5" />
+      <div className="h-px bg-gray-100 mb-5" /></>}
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -1073,13 +1118,16 @@ function WishlistSection() {
           <p className="text-gray-400 text-sm" style={F}>لیست علاقه‌مندی‌های شما خالی است</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {items.map(item => (
-            <div key={item.id} className="flex items-center gap-4 border border-gray-200 rounded-2xl p-3 sm:p-4 bg-white hover:shadow-sm transition-shadow">
+            <div key={item.id} className="flex min-w-0 items-center gap-4 border border-gray-200 rounded-2xl p-3 sm:p-4 bg-white shadow-sm">
               {/* Text — right side (first in RTL) */}
-              <div className="flex-1 text-right" style={F}>
+              <div className="min-w-0 flex-1 text-right" style={F}>
                 <p className="text-sm font-bold text-gray-800">{item.name} {item.code}</p>
                 <p className="text-sm text-gray-500 mt-2.5">- {item.price} تومان</p>
+                <div className="mt-3 w-full max-w-[184px]">
+                  <ProductCartControl compact item={{ id: item.code, code: item.code, name: `${item.name} ${item.code}`, img: item.img, unitPrice: Number(item.price.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/\D/g, "")) }} />
+                </div>
               </div>
               {/* Image + X — left side (last in RTL) */}
               <div className="relative shrink-0">
@@ -1087,6 +1135,8 @@ function WishlistSection() {
                   <ImageWithFallback src={item.img} alt={item.name} className="w-full h-full object-cover" />
                 </div>
                 <button
+                  type="button"
+                  aria-label={`حذف ${item.name} ${item.code} از علاقه‌مندی‌ها`}
                   onClick={() => remove(item.id)}
                   className="absolute -left-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#CA165C] text-white shadow transition-colors hover:bg-[#D5457D]"
                 >
@@ -1103,7 +1153,7 @@ function WishlistSection() {
 
 // ─── Return Request ────────────────────────────────────────────────────────
 
-type ReturnProduct = { id: string; name: string; uid?: string; };
+type ReturnProduct = { id: string; name: string; uid?: string; unitPrice?: number; };
 
 const returnableProducts: ReturnProduct[] = [
   { id: "201001", name: "پنتونکست 201001" },
@@ -1128,6 +1178,7 @@ function getOrderReturnItems(order: Order) {
         id: `${order.id}-${source.id}-${index + 1}`,
         name: source.name,
         uid: getOrderItemUid(order, index),
+        unitPrice: Math.round(order.amount / order.items),
       },
       qty: 1,
     };
@@ -1172,7 +1223,7 @@ function ReturnSuccessDialog({ open, onOpenChange, requestId, onAfterClose }: {
             <CheckCircle2 size={28} strokeWidth={1.7} />
           </div>
           <DialogTitle className="text-sm font-bold leading-6 text-[#1E2939]">با موفقیت ثبت شد.</DialogTitle>
-          <DialogDescription className="-mt-2 text-sm font-light leading-6 text-[#6A7282]">
+          <DialogDescription className="-mt-2 text-sm font-normal leading-6 text-[#6A7282]">
             شناسه درخواست مرجوعی: <bdi dir="ltr" className="inline-block break-all tabular-nums">{requestId.replace("ret-", "MRJ-")}</bdi>
           </DialogDescription>
         </DialogHeader>
@@ -1380,7 +1431,7 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
           <button
             type="button"
             onClick={() => setShippingMethodOpen(open => !open)}
-            className="flex h-11 w-full min-w-[100px] items-center justify-between gap-2 rounded-xl border border-gray-300 bg-[#FCFCFD]/50 px-3 text-right text-sm font-light text-[#6A7282]"
+            className="flex h-11 w-full min-w-[100px] items-center justify-between gap-2 rounded-xl border border-gray-300 bg-[#FCFCFD]/50 px-3 text-right text-sm font-normal text-[#6A7282]"
             style={F}
           >
             <span>{shippingMethod === "smart-distribution" ? "توزیع هوشمند" : "انتخاب کنید"}</span>
@@ -1406,7 +1457,7 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
                     setShippingMethod("smart-distribution");
                     setShippingMethodOpen(false);
                   }}
-                  className="w-full px-3 py-2 text-right text-sm font-light text-[#6A7282]"
+                  className="w-full px-3 py-2 text-right text-sm font-normal text-[#6A7282]"
                 >
                   توزیع هوشمند
                 </button>
@@ -1432,8 +1483,8 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
               aria-expanded={dropdownOpen}
               aria-controls="return-uid-results"
               placeholder="جستجوی UID رول..."
-              className="min-w-0 flex-1 bg-transparent text-right text-sm font-light text-[#6A7282] outline-none placeholder:text-[#6A7282]"
-              style={{ ...F, fontSize: 14, fontWeight: 300 }}
+              className="min-w-0 flex-1 bg-transparent text-right text-sm font-normal text-[#6A7282] outline-none placeholder:text-[#6A7282]"
+              style={{ ...F, fontSize: 14, fontWeight: 400 }}
             />
             <Search size={14} className="shrink-0 text-[#6A7282]" />
           </div>
@@ -1468,7 +1519,7 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
       {items.length > 0 && (
         <div className="mb-6 mt-8 overflow-x-auto" role="region" aria-label="جدول UIDهای انتخاب‌شده برای مرجوعی" tabIndex={0}>
           <div className="flex min-w-[640px] flex-col gap-2" style={F}>
-            <div aria-hidden="true" className="grid grid-cols-3 rounded-2xl border border-gray-200 bg-white text-sm font-light leading-6 text-[#6A7282]">
+            <div aria-hidden="true" className="grid grid-cols-3 rounded-2xl border border-gray-200 bg-white text-sm font-normal leading-6 text-[#6A7282]">
               <span className="px-3 py-4 text-right sm:px-4">محصول</span>
               <span className="px-3 py-4 text-center sm:px-4">UID</span>
               <span className="px-3 py-4 text-center sm:px-4">حذف ردیف ثبت شده</span>
@@ -1532,15 +1583,15 @@ const mockReturnRequests: ReturnRequest[] = [
     id: "ret-001",
     date: "۱۴۰۵/۴/۱",
     status: "approved",
-    items: [{ product: { id: "201002", name: "پنتونکست 201002" }, qty: 1 }],
+    items: [{ product: { id: "201002", name: "پنتونکست 201002", unitPrice: 490000 }, qty: 1 }],
   },
   {
     id: "ret-002",
     date: "۱۴۰۵/۳/۱۵",
     status: "pending",
     items: [
-      { product: { id: "201050", name: "پنتونکست 201050" }, qty: 1 },
-      { product: { id: "201060", name: "پنتونکست 201060" }, qty: 1 },
+      { product: { id: "201050", name: "پنتونکست 201050", unitPrice: 640000 }, qty: 1 },
+      { product: { id: "201060", name: "پنتونکست 201060", unitPrice: 720000 }, qty: 1 },
     ],
   },
 ];
@@ -1557,7 +1608,7 @@ function ReturnRequestImages({ request }: { request: ReturnRequest }) {
   return (
     <div className="mt-4 grid max-w-[560px] grid-cols-2 items-start gap-4 px-3 sm:px-6">
       <div className="min-w-0">
-        <p className="mb-2 min-h-12 text-sm font-light leading-6 text-[#6A7282] sm:min-h-0">رسید باربری</p>
+        <p className="mb-2 min-h-12 text-sm font-normal leading-6 text-[#6A7282] sm:min-h-0">رسید باربری</p>
         <div data-return-receipt className="w-full max-w-[240px] rounded-2xl border border-gray-200 bg-white p-2 shadow-sm sm:p-3">
           <div className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-gray-200">
             <ImageWithFallback src={previews.receipt ?? roll2} alt="رسید باربری" className="h-full w-full object-cover" />
@@ -1565,7 +1616,7 @@ function ReturnRequestImages({ request }: { request: ReturnRequest }) {
         </div>
       </div>
       <div className="min-w-0">
-        <p className="mb-2 min-h-12 text-sm font-light leading-6 text-[#6A7282] sm:min-h-0">تصویر کالای مرجوعی</p>
+        <p className="mb-2 min-h-12 text-sm font-normal leading-6 text-[#6A7282] sm:min-h-0">تصویر کالای مرجوعی</p>
         <div data-return-product-image className={`grid w-full max-w-[240px] gap-2 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm sm:p-3 ${productImages.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
           {productImages.map((src, index) => <div key={src} className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-gray-200"><ImageWithFallback src={src} alt={`تصویر کالای مرجوعی ${fmt(index + 1)}`} className="h-full w-full object-cover" /></div>)}
         </div>
@@ -1609,6 +1660,9 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
             <tbody>
               {allRequests.map(req => {
                 const isOpen = expanded === req.id;
+                const totalPrice = req.items.every(item => item.product.unitPrice !== undefined)
+                  ? req.items.reduce((total, item) => total + (item.product.unitPrice ?? 0) * item.qty, 0)
+                  : null;
                 const reqCode = req.id.replace("ret-", "MRJ-");
                 const detailId = `profile-${embedded ? "orders-" : ""}return-${req.id}`;
                 const toggle = () => setExpanded(isOpen ? null : req.id);
@@ -1623,11 +1677,11 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
                         </button>
                         <span className="hidden sm:inline">{fmt(req.items.length)}</span>
                       </td>
-                      <td className="py-2 pl-1 pr-3 text-right align-middle text-xs font-light tabular-nums text-[#6A7282] sm:px-6 sm:py-3 sm:text-sm"><span dir="ltr" className="inline-block whitespace-nowrap">{req.date}</span></td>
+                      <td className="py-2 pl-1 pr-3 text-right align-middle text-xs font-light tabular-nums text-[#6A7282] sm:px-6 sm:py-3 sm:text-sm sm:font-normal"><span dir="ltr" className="inline-block whitespace-nowrap">{req.date}</span></td>
                       <td className="py-2 pl-0.5 pr-3 align-middle sm:px-6 sm:py-3">
                         <span data-return-code dir="ltr" className="block min-w-0 break-all text-right text-xs font-light leading-5 text-[#6A7282] sm:hidden">{reqCode}</span>
                         <button type="button" aria-expanded={isOpen} aria-controls={detailId} aria-label={`${isOpen ? "بستن" : "نمایش"} جزئیات درخواست ${reqCode}`} onClick={event => { event.stopPropagation(); toggle(); }}
-                          className="hidden min-h-11 w-full min-w-0 items-center justify-between gap-0 rounded-lg bg-transparent p-0 text-right text-xs font-light leading-5 text-[#6A7282] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:flex sm:gap-2 sm:text-sm">
+                          className="hidden min-h-11 w-full min-w-0 items-center justify-between gap-0 rounded-lg bg-transparent p-0 text-right text-xs font-light leading-5 text-[#6A7282] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:flex sm:gap-2 sm:text-sm sm:font-normal">
                           <span data-return-code dir="ltr" className="min-w-0 break-all">{reqCode}</span>
                           <ChevronDown size={12} className={`shrink-0 text-[#CA165C] transition-transform duration-300 sm:size-4 ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                         </button>
@@ -1638,20 +1692,21 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
                         <div id={detailId} aria-hidden={!isOpen} className="grid transition-[grid-template-rows,opacity] duration-300 ease-out" style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}>
                           <div className="min-h-0 overflow-hidden">
                             <div className="border-t border-gray-200 pb-8 pt-4">
-                              <p data-return-items-title className="mb-3 px-9 text-right text-sm font-light leading-6 text-[#6A7282] sm:px-18">اقلام مرجوعی</p>
-                              <div className="overflow-x-auto px-3 sm:px-6">
-                                <div className="flex min-w-[560px] flex-col gap-2 sm:min-w-0">
-                                <div aria-hidden="true" className="grid grid-cols-3 rounded-2xl border border-gray-200 bg-white text-sm font-light leading-6 text-[#6A7282]">
+                              <p data-return-items-title className="mb-3 px-9 text-right text-sm font-normal leading-6 text-[#6A7282] sm:px-18">اقلام مرجوعی</p>
+                              <div className="overflow-x-auto px-3 sm:px-6" role="region" aria-label="اقلام و قیمت مرجوعی" tabIndex={0}>
+                                <div className="flex min-w-[760px] flex-col gap-2">
+                                <div aria-hidden="true" className="grid grid-cols-4 rounded-2xl border border-gray-200 bg-white text-sm font-normal leading-6 text-[#6A7282]">
                                   <span className="px-2 py-4 text-right sm:px-4">محصول</span>
                                   <span className="px-2 py-4 text-center sm:px-4">UID</span>
                                   <span className="px-2 py-4 text-center sm:px-4">تعداد</span>
+                                  <span className="px-2 py-4 text-center sm:px-4">قیمت</span>
                                 </div>
                                 <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                                 <table className="w-full table-fixed border-collapse text-right">
                                   <caption className="sr-only">اقلام مرجوعی درخواست {reqCode}</caption>
-                                  <colgroup><col className="w-1/3" /><col className="w-1/3" /><col className="w-1/3" /></colgroup>
+                                  <colgroup><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /></colgroup>
                                   <thead className="sr-only">
-                                    <tr><th scope="col">محصول</th><th scope="col">UID</th><th scope="col">تعداد</th></tr>
+                                    <tr><th scope="col">محصول</th><th scope="col">UID</th><th scope="col">تعداد</th><th scope="col">قیمت</th></tr>
                                   </thead>
                                   <tbody>
                                 {req.items.map((item, index) => {
@@ -1673,10 +1728,19 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
                                     <td className="px-2 py-3 text-center align-middle sm:px-4">
                                       <span data-return-item-quantity className="whitespace-nowrap rounded-lg border border-[#CA165C] bg-white px-2 py-1 text-xs font-light leading-5 text-[#CA165C]">{fmt(item.qty)} عدد</span>
                                     </td>
+                                    <td className="whitespace-nowrap px-2 py-3 text-center align-middle text-sm font-medium tabular-nums text-[#1E2939] sm:px-4">
+                                      {item.product.unitPrice !== undefined ? `${fmt(item.product.unitPrice)} تومان` : "—"}
+                                    </td>
                                   </tr>
                                   );
                                 })}
                                   </tbody>
+                                  <tfoot>
+                                    <tr className="border-t border-gray-200 text-sm font-semibold text-[#CA165C]">
+                                      <th scope="row" colSpan={3} className="px-2 py-4 text-right sm:px-4">قیمت کل</th>
+                                      <td data-return-total-price className="whitespace-nowrap px-2 py-4 text-center tabular-nums sm:px-4">{totalPrice !== null ? `${fmt(totalPrice)} تومان` : "—"}</td>
+                                    </tr>
+                                  </tfoot>
                                 </table>
                                 </div>
                               </div>
@@ -1790,7 +1854,7 @@ function StatementSection() {
             <button
               type="button"
               onClick={() => setPerPageOpen(open => !open)}
-              className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-light text-[#6A7282] transition-colors ${
+              className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282] transition-colors ${
                 perPageOpen ? "border-[#370080]" : "border-gray-200"
               }`}
               style={F}
@@ -1820,7 +1884,7 @@ function StatementSection() {
                         setPerPage(value);
                         setPerPageOpen(false);
                       }}
-                      className="w-full px-3 py-2 text-right text-sm font-light text-[#6A7282]"
+                      className="w-full px-3 py-2 text-right text-sm font-normal text-[#6A7282]"
                     >
                       {value}
                     </button>
@@ -1837,7 +1901,7 @@ function StatementSection() {
           <input
             value={fromDate}
             onChange={e => setFromDate(e.target.value)}
-            className="w-full min-w-0 rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-light text-[#6A7282] outline-none transition-colors focus:border-[#3d1a6e]"
+            className="w-full min-w-0 rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282] outline-none transition-colors focus:border-[#3d1a6e]"
             style={F}
             placeholder="۱۴۰۵/۰۴/۲۱"
           />
@@ -1849,7 +1913,7 @@ function StatementSection() {
           <input
             value={toDate}
             onChange={e => setToDate(e.target.value)}
-            className="w-full min-w-0 rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-light text-[#6A7282] outline-none transition-colors focus:border-[#3d1a6e]"
+            className="w-full min-w-0 rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282] outline-none transition-colors focus:border-[#3d1a6e]"
             style={F}
             placeholder="۱۴۰۵/۰۴/۲۱"
           />
@@ -1879,7 +1943,7 @@ function StatementSection() {
                 {statCols.map((col, i) => (
                   <td
                     key={col.key}
-                    className={`whitespace-nowrap px-4 py-3 text-right text-sm font-light text-[#6A7282] ${i < statCols.length - 1 ? "border-l border-gray-100" : ""}`}
+                    className={`whitespace-nowrap px-4 py-3 text-right text-sm font-normal text-[#6A7282] ${i < statCols.length - 1 ? "border-l border-gray-100" : ""}`}
                     style={F}
                   >
                     {row[col.key] || ""}
@@ -2102,8 +2166,8 @@ function WalletSection() {
               placeholder="لطفا مبلغ شارژ را وارد کنید"
               title="لطفا مبلغ شارژ را وارد کنید"
               aria-invalid={amountError}
-              className={`w-full rounded-xl border bg-white px-4 py-3.5 text-right text-sm font-light text-[#6A7282] outline-none transition-colors placeholder:text-gray-400 focus-visible:bg-[#FCFCFD] focus-visible:ring-0 ${amountError ? "border-[#CA165C]" : "border-gray-200"}`}
-              style={{ ...F, fontSize: 14, fontWeight: 300 }}
+              className={`w-full rounded-xl border bg-white px-4 py-3.5 text-right text-sm font-normal text-[#6A7282] outline-none transition-colors placeholder:text-gray-400 focus-visible:bg-[#FCFCFD] focus-visible:ring-0 ${amountError ? "border-[#CA165C]" : "border-gray-200"}`}
+              style={{ ...F, fontSize: 14, fontWeight: 400 }}
             />
             <p className="mt-2 text-left text-sm font-normal text-[#CA165C]" style={F}>
               توجه: حداکثر مبلغ قابل شارژ ۴۰۰٬۰۰۰٬۰۰۰ تومان است.
@@ -2171,8 +2235,8 @@ function WalletSection() {
               }}
               placeholder="لطفا مبلغ عودت را وارد کنید"
               aria-invalid={refundAmountError}
-              className={`w-full rounded-xl border bg-white px-4 py-3.5 text-right text-sm font-light text-[#6A7282] outline-none transition-colors placeholder:text-gray-400 focus-visible:bg-[#FCFCFD] focus-visible:ring-0 ${refundAmountError ? "border-[#CA165C]" : "border-gray-200"}`}
-              style={{ ...F, fontSize: 14, fontWeight: 300 }}
+              className={`w-full rounded-xl border bg-white px-4 py-3.5 text-right text-sm font-normal text-[#6A7282] outline-none transition-colors placeholder:text-gray-400 focus-visible:bg-[#FCFCFD] focus-visible:ring-0 ${refundAmountError ? "border-[#CA165C]" : "border-gray-200"}`}
+              style={{ ...F, fontSize: 14, fontWeight: 400 }}
             />
             <p className="mt-2 text-left text-sm font-normal text-[#CA165C]" style={F}>
               توجه: مبلغ وارد شده نباید از مانده‌ی صورتحساب بیشتر شود.
@@ -3996,14 +4060,14 @@ function SrRecordRow({ rec, idx, onDelete }: { rec: SrRecord; idx: number; onDel
             <span style={{ fontSize: 11, fontWeight: 700, color: "#6b7280", ...F }}>{toPersianNum(idx + 1)}</span>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-right">
-            <span style={{ fontSize: 14, fontWeight: 300, color: "#6A7282", ...F }}>شناسه بسته</span>
+            <span style={{ fontSize: 14, fontWeight: 400, color: "#6A7282", ...F }}>شناسه بسته</span>
             <span className="break-all" style={{ fontSize: 14, fontWeight: 600, color: "#1E2939", ...F }}>ParcelT120201712107569</span>
           </div>
         </div>
         <div className="grid grid-cols-3 gap-3">
           {[["نام کالا", rec.productCode], ["لات", rec.lot], ["سریال", rec.serial]].map(([lbl, val]) => (
             <div key={lbl} className="flex min-w-0 flex-col gap-1 text-right">
-              <span style={{ fontSize: 14, fontWeight: 300, color: "#6A7282", ...F }}>{lbl}</span>
+              <span style={{ fontSize: 14, fontWeight: 400, color: "#6A7282", ...F }}>{lbl}</span>
               <span className="break-words" style={{ fontSize: 14, fontWeight: 600, color: "#1E2939", ...F }}>{val}</span>
             </div>
           ))}
@@ -4015,12 +4079,12 @@ function SrRecordRow({ rec, idx, onDelete }: { rec: SrRecord; idx: number; onDel
       </div>
       <div className="hidden flex-1 grid-cols-[1fr_auto_auto_auto] items-start gap-x-[22px] sm:grid">
         <div className="flex flex-col gap-1 text-right">
-          <span style={{ fontSize: 14, fontWeight: 300, color: "#6A7282", ...F }}>شناسه بسته</span>
+          <span style={{ fontSize: 14, fontWeight: 400, color: "#6A7282", ...F }}>شناسه بسته</span>
           <span style={{ fontSize: 14, fontWeight: 600, color: "#1E2939", whiteSpace: "nowrap", ...F }}>ParcelT120201712107569</span>
         </div>
         {[["نام کالا", rec.productCode], ["لات", rec.lot], ["سریال", rec.serial]].map(([lbl, val]) => (
           <div key={lbl} className="flex flex-col gap-1 text-right">
-            <span style={{ fontSize: 14, fontWeight: 300, color: "#6A7282", ...F }}>{lbl}</span>
+            <span style={{ fontSize: 14, fontWeight: 400, color: "#6A7282", ...F }}>{lbl}</span>
             <span style={{ fontSize: 14, fontWeight: 600, color: "#1E2939", ...F }}>{val}</span>
           </div>
         ))}
@@ -4123,7 +4187,8 @@ export function ProfilePage() {
   const [active, setActive] = useState("profile");
   useEffect(() => {
     const section = new URLSearchParams(location.search).get("section");
-    if (section && menuItems.some(item => item.key === section)) setActive(section);
+    if (section === "wishlist") setActive("lists");
+    else if (section && menuItems.some(item => item.key === section)) setActive(section);
   }, [location.search]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -4155,6 +4220,7 @@ export function ProfilePage() {
   const handleMenu = (key: string) => {
     setSidebarOpen(false);
     if (key === "logout") { clearUser(); navigate("/login"); return; }
+    if (key === "lists") { setActive("lists"); navigate("/profile?section=lists"); return; }
     setActive(key);
   };
 
@@ -4239,9 +4305,9 @@ export function ProfilePage() {
               return (
                 <div key={key}>
                   <button data-profile-menu={key} onClick={() => handleMenu(key)}
-                    className={`w-full flex items-center gap-3 px-4 py-3.5 text-base font-medium transition-colors border-b border-gray-100 last:border-0 hover:bg-[#FCFCFD]/60 ${active === key && key !== "logout" ? "bg-white text-[#1E2939]" : "text-gray-700 bg-white"}`}
+                    className={`w-full flex min-h-[53px] items-center gap-2 px-4 py-3 text-base font-medium transition-colors border-b border-gray-100 last:border-0 hover:bg-[#FCFCFD]/60 ${active === key && key !== "logout" ? "bg-white text-[#1E2939]" : "text-gray-700 bg-white"}`}
                     style={{ color: key === "logout" ? "#CA165C" : undefined, ...F }}>
-                    <Icon size={16} className="shrink-0" color={key === "logout" ? "#CA165C" : "#9ca3af"} />
+                    <ProfileMenuIcon section={key} fallback={<Icon size={16} className="shrink-0" color={key === "logout" ? "#CA165C" : "#9ca3af"} />} />
                     <span className="flex-1 text-right">{key === "salesdb" ? "پنل فروشگاه" : label}</span>
                     {(key === "salesdb" || key === "single-roll" || key === "wallet") && (
                       <span className="rounded-full px-1.5 py-0.5 text-xs font-light" style={{ backgroundColor: "#CA165C", color: "#fff", ...F }}>جدید</span>
@@ -4265,20 +4331,20 @@ export function ProfilePage() {
                     <div className="grid grid-cols-2 gap-3 sm:gap-5">
                       <div className="flex min-w-0 flex-col gap-2">
                         <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>نام :</label>
-                        <div className="break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-light text-[#6A7282]" style={F}>کاربر</div>
+                        <div className="break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282]" style={F}>کاربر</div>
                       </div>
                       <div className="flex min-w-0 flex-col gap-2">
                         <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>نام خانوادگی :</label>
-                        <div className="break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-light text-[#6A7282]" style={F}>سایت</div>
+                        <div className="break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282]" style={F}>سایت</div>
                       </div>
                     </div>
                     <div className="flex flex-col gap-2">
                       <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>تلفن همراه :</label>
-                      <div className="rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-light text-[#6A7282]" dir="ltr" style={F}>0910000000</div>
+                      <div className="rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282]" dir="ltr" style={F}>0910000000</div>
                     </div>
                     <div className="flex flex-col gap-2">
                       <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>آدرس :</label>
-                      <div className="min-h-11 whitespace-normal break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm leading-7 font-light text-[#6A7282]" style={F}>اینجا باید آدرس تفصیلی مشتری درج شود.</div>
+                      <div className="min-h-11 whitespace-normal break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm leading-7 font-normal text-[#6A7282]" style={F}>اینجا باید آدرس تفصیلی مشتری درج شود.</div>
                     </div>
                   </div>
                 </div>
@@ -4289,7 +4355,7 @@ export function ProfilePage() {
 
             {active === "orders"   && <OrdersSection returnRequests={returnRequests} onReturnSubmit={req => setReturnRequests(previous => [req, ...previous])} />}
             {active === "notifs"   && <NotificationsSection />}
-            {active === "wishlist" && <WishlistSection />}
+            {active === "lists" && <SavedListsSection />}
             {active === "quick"    && <QuickOrderSection />}
             {active === "return"    && <ReturnRequestSection onSubmit={handleReturnSubmit} onViewRequests={() => setActive("returns")} />}
             {active === "returns"   && <ReturnListSection requests={returnRequests} />}
@@ -4298,7 +4364,7 @@ export function ProfilePage() {
             {active === "salesdb"     && <SalesDashboardSection />}
             {active === "single-roll" && <SingleRollSaleSection />}
 
-            {!["profile","orders","notifs","wishlist","quick","return","returns","statement","wallet","salesdb","single-roll"].includes(active) && (
+            {!["profile","orders","notifs","wishlist","lists","quick","return","returns","statement","wallet","salesdb","single-roll"].includes(active) && (
               <div className="flex flex-col items-center justify-center py-16 sm:py-20 text-center">
                 <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-4">
                   {(() => { const item = menuItems.find(m => m.key === active); if (!item) return null; const Icon = item.icon; return <Icon size={24} className="text-gray-400" />; })()}

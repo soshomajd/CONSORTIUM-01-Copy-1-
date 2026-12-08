@@ -1,0 +1,91 @@
+.product-image-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.product-image-gallery-main {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 45 / 56;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #f3f4f6;
+}
+
+.product-image-gallery-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 500ms ease;
+}
+
+.product-image-gallery-thumbnails {
+  position: relative;
+  grid-area: 2 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.product-image-gallery-strip {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+}
+
+.product-image-gallery-thumbnail {
+  flex: 0 0 clamp(56px, 18vw, 80px);
+  min-width: 0;
+  aspect-ratio: 26 / 31;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+  scroll-snap-align: start;
+  transition: border-color 200ms ease;
+}
+
+.product-image-gallery-thumbnail[aria-pressed="true"] { border-color: #370080; }
+.product-image-gallery-thumbnail:focus-visible { outline: 2px solid #370080; outline-offset: -4px; }
+.product-image-gallery-thumbnail > :is(img, div) { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+@media (min-width: 1280px) {
+  .product-image-gallery { grid-template-columns: minmax(0, 130fr) minmax(0, 450fr); }
+  .product-image-gallery-main { grid-area: 1 / 2; }
+  .product-image-gallery-thumbnails { grid-area: 1 / 1; }
+  .product-image-gallery-strip {
+    position: absolute;
+    inset: 0;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y proximity;
+    padding-bottom: 0;
+  }
+  .product-image-gallery-thumbnail { flex: 0 0 auto; width: 100%; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .product-image-gallery-main:hover .product-image-gallery-photo { transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-image-gallery-photo, .product-image-gallery-thumbnail { transition: none; }
+}
