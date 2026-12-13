@@ -1,0 +1,15 @@
+:is(#profile-list-title, #product-list-title) {
+  --list-title-background: #fcfcfd;
+  background-color: var(--list-title-background);
+}
+
+:is(#profile-list-title, #product-list-title):is(:hover, :focus, :active) {
+  background-color: var(--list-title-background);
+}
+
+/* Preserve the field surface when the browser fills or previews a saved title. */
+:is(#profile-list-title, #product-list-title):is(:autofill, :-webkit-autofill) {
+  box-shadow: 0 0 0 1000px var(--list-title-background) inset !important;
+  -webkit-text-fill-color: #1e2939;
+  caret-color: #1e2939;
+}

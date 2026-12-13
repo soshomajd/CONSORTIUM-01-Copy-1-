@@ -1,4 +1,5 @@
 import { toPersianDigits } from "@/app/lib/persian-digits";
+import { ProfilePagination } from "./ProfilePagination";
 import { useId, useMemo, useState, type FormEvent } from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import {
@@ -150,6 +151,7 @@ export function ProductReviews({
     startEmpty ? [] : initialReviews,
   )
   const [sort, setSort] = useState<SortOrder>("newest")
+  const [reviewPage, setReviewPage] = useState(1)
   const [votes, setVotes] = useState<Record<string, Vote | undefined>>({})
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
@@ -191,6 +193,10 @@ export function ProductReviews({
       }),
     [reviews, sort, votes],
   )
+  const reviewsPerPage = code === "6135" ? 2 : Math.max(1, sortedReviews.length)
+  const totalReviewPages = Math.ceil(sortedReviews.length / reviewsPerPage)
+  const currentReviewPage = Math.min(reviewPage, Math.max(1, totalReviewPages))
+  const paginatedReviews = sortedReviews.slice((currentReviewPage - 1) * reviewsPerPage, currentReviewPage * reviewsPerPage)
 
   function openForm() {
     setTitle("")
@@ -240,6 +246,7 @@ export function ProductReviews({
       ...previous,
     ])
     setSort("newest")
+    setReviewPage(1)
     onReviewAdded?.(Number(rating))
     setSubmitted(true)
     setOpen(false)
@@ -302,7 +309,7 @@ export function ProductReviews({
                     variant="ghost"
                     type="button"
                     aria-pressed={sort === option.id}
-                    onClick={() => setSort(option.id)}
+                    onClick={() => { setSort(option.id); setReviewPage(1) }}
                     className={`min-h-11 rounded-xl border px-3 text-sm font-semibold shadow-none transition-colors ${focusRing} ${
                       sort === option.id
                         ? "border-[#CA165C] bg-white text-[#CA165C] hover:bg-gray-50 hover:text-[#CA165C]"
@@ -342,7 +349,7 @@ export function ProductReviews({
                   </h3>
                 </div>
               )}
-              {sortedReviews.map((review) => (
+              {paginatedReviews.map((review) => (
                 <article
                   key={review.id}
                   className="rounded-3xl border border-gray-200 bg-white p-5 sm:p-6"
@@ -440,6 +447,7 @@ export function ProductReviews({
                   </div>
                 </article>
               ))}
+              <ProfilePagination page={currentReviewPage} totalPages={totalReviewPages} onPageChange={setReviewPage} compact />
             </div>
 
             <aside
@@ -754,7 +762,7 @@ export function ProductReviews({
       </Dialog>
       <Dialog open={waitsForApproval && submitted} onOpenChange={setSubmitted}>
         <DialogContent dir="rtl" style={{ fontFamily: "'Vazirmatn', sans-serif" }} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[420px] overflow-y-auto rounded-[28px] border-gray-200 bg-white p-6 text-center motion-reduce:animate-none [&>button.absolute]:text-[#CA165C] [&>button.absolute]:left-4 [&>button.absolute]:right-auto [&>button.absolute]:flex [&>button.absolute]:size-11 [&>button.absolute]:items-center [&>button.absolute]:justify-center [&>button.absolute]:focus:outline-none [&>button.absolute]:focus:ring-0 [&>button.absolute]:focus:ring-offset-0 [&>button.absolute]:focus-visible:ring-0 [&>button.absolute]:focus-visible:ring-offset-0">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#370080]/6 text-[#370080]" aria-hidden="true"><CheckCircle size={28} strokeWidth={1.6} /></span>
+          <span className="mx-auto flex size-14 items-center justify-center text-[#09A8A3]" aria-hidden="true"><CheckCircle size={28} strokeWidth={1.6} /></span>
           <div className="space-y-1">
             <DialogTitle className="text-base font-semibold text-[#1E2939]">با موفقیت ثبت شد.</DialogTitle>
             <DialogDescription className="text-sm font-normal leading-7 text-[#6A7282]">نظر شما با موفقیت ثبت و پس از تایید در سایت منتشر خواهد شد.</DialogDescription>

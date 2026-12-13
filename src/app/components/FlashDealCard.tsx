@@ -33,7 +33,7 @@ export function FlashDealCard() {
   return (
     <div
       className="sticky top-20 mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white p-6"
-      style={F}
+      style={{ ...F, boxShadow: "0 2px 10px rgba(0,0,0,0.06)" }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-base font-black text-brand-pink">

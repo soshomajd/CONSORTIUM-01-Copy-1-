@@ -1,0 +1,42 @@
+.profile-order-search-hint { display: none; }
+
+@media (max-width: 639px) {
+  .profile-order-search input:not(:focus)::placeholder { color: transparent; }
+  .profile-order-search-hint:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+    color: #9ca3af;
+    font-family: "Vazirmatn", sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 20px;
+  }
+  .profile-order-search-hint > span {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: max-content;
+    white-space: nowrap;
+    translate: 0 -50%;
+    display: flex;
+    direction: rtl;
+    will-change: transform;
+  }
+  .profile-order-search-hint > span > span { flex: none; padding-inline-end: 32px; }
+  .profile-order-search-hint[data-overflow="true"] > span {
+    animation: profile-order-search-scroll var(--order-search-duration) linear infinite;
+  }
+  .profile-order-search:focus-within .profile-order-search-hint { visibility: hidden; }
+}
+
+@keyframes profile-order-search-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--order-search-distance), 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-order-search-hint > span { animation: none !important; }
+}

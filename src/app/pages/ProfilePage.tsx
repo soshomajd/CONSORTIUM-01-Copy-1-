@@ -3,6 +3,10 @@ import type * as React from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ProductListsSection } from "@/app/components/ProductLists";
 import { ProfileMenuIcon } from "@/app/components/ProfileMenuIcon";
+import { ProfilePagination } from "@/app/components/ProfilePagination";
+import { ProfileQuantityStepper } from "@/app/components/ProfileQuantityStepper";
+import { OrderSearchField } from "@/app/components/OrderSearchField";
+import { OrderStatus } from "@/app/components/OrderStatus";
 import { ProductCartControl } from "@/app/components/ProductCartControl";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/app/components/ui/tabs";
 import {
@@ -13,12 +17,10 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { addToCart } from "@/app/lib/cart";
-import { getPaginationItems } from "@/app/lib/pagination";
 import { clearUser, getUser, openMobileProfileMenu } from "@/app/components/Header";
 import { Button } from "@/app/components/ui/button";
 import { Checkbox } from "@/app/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/app/components/ui/tooltip";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/app/components/ui/sheet";
 import roll2 from "@/imports/17169a56-f3d0-48d5-aeb6-4e0ab3dc9043.png";
 import albumComingSoon from "@/imports/Album-Coming_Soon-V01.png";
@@ -40,7 +42,7 @@ const menuItems = [
   { key: "profile",   label: "تنظیمات حساب کاربری",    icon: User,         color: "",              group: "تنظیمات" },
   { key: "orders",    label: "سفارش‌ها",                 icon: ShoppingBag,  color: "",              group: "داشبورد" },
   { key: "notifs",    label: "اعلانات",                  icon: Bell,         color: "",              group: "داشبورد" },
-  { key: "lists", label: "لیست‌ها", icon: List, color: "", group: "داشبورد" },
+  { key: "lists", label: "لیست‌ها و علاقه‌مندی‌ها", icon: List, color: "", group: "داشبورد" },
   { key: "quick",     label: "سفارش سریع",               icon: Zap,          color: "",              group: "داشبورد" },
   { key: "salesdb",    label: "آمار و ارقام",              icon: BarChart2,    color: "",              group: "داشبورد" },
   { key: "single-roll", label: "فروش تک رولی‌ها",       icon: Package,      color: "",              group: "داشبورد" },
@@ -57,16 +59,16 @@ const visibleMenuItems = menuItems.filter(({ key }) => key !== "salesdb" && key 
 
 type Order = {
   id: string; siteCode: string; deliveryCode: string; amount: number; items: number;
-  date: string; delivery: string; status: "paid" | "confirmed" | "cancelled" | "delivered";
+  date: string; delivery: string; status: "paid" | "confirmed" | "cancelled" | "delivered" | "awaiting_payment" | "awaiting_approval";
   tab: "current" | "review" | "delivered" | "returned" | "cancelled";
   returnExpired?: boolean;
 };
 
 const mockOrders: Order[] = [
   { id: "141405191", siteCode: "100002", deliveryCode: "DL-۸۸۱۲",  amount: 1500000, items: 1, date: "۱۴۰۵/۴/۹",  delivery: "چهار شنبه ۱۰ تیر ۱۴۰۵",   status: "paid",      tab: "current"   },
-  { id: "141405045", siteCode: "100118", deliveryCode: "DL-۷۷۱۲",  amount: 980000,  items: 2, date: "۱۴۰۵/۴/۱۸", delivery: "جمعه ۱۹ تیر ۱۴۰۵",         status: "confirmed", tab: "review"    },
-  { id: "141405012", siteCode: "100105", deliveryCode: "DL-۷۶۹۰",  amount: 3200000, items: 3, date: "۱۴۰۵/۴/۱۵", delivery: "سه شنبه ۱۶ تیر ۱۴۰۵",      status: "confirmed", tab: "review"    },
-  { id: "141404990", siteCode: "100098", deliveryCode: "DL-۷۵۳۳",  amount: 1750000, items: 1, date: "۱۴۰۵/۳/۲۸", delivery: "شنبه ۳۰ خرداد ۱۴۰۵",        status: "confirmed", tab: "review"    },
+  { id: "141405045", siteCode: "100118", deliveryCode: "DL-۷۷۱۲",  amount: 980000,  items: 2, date: "۱۴۰۵/۴/۱۸", delivery: "جمعه ۱۹ تیر ۱۴۰۵",         status: "awaiting_approval", tab: "review"    },
+  { id: "141405012", siteCode: "100105", deliveryCode: "DL-۷۶۹۰",  amount: 3200000, items: 3, date: "۱۴۰۵/۴/۱۵", delivery: "سه شنبه ۱۶ تیر ۱۴۰۵",      status: "awaiting_payment", tab: "review"    },
+  { id: "141404990", siteCode: "100098", deliveryCode: "DL-۷۵۳۳",  amount: 1750000, items: 1, date: "۱۴۰۵/۳/۲۸", delivery: "شنبه ۳۰ خرداد ۱۴۰۵",        status: "awaiting_approval", tab: "review"    },
   { id: "141403210", siteCode: "100044", deliveryCode: "—",         amount: 860000,  items: 1, date: "۱۴۰۵/۲/۱۰", delivery: "یک شنبه ۱۱ اردیبهشت ۱۴۰۵", status: "cancelled", tab: "cancelled" },
   { id: "141402875", siteCode: "100031", deliveryCode: "DL-۶۱۰۸",  amount: 2450000, items: 5, date: "۱۴۰۵/۱/۲۵", delivery: "سه شنبه ۲۶ فروردین ۱۴۰۵",  status: "delivered", tab: "delivered" },
   { id: "141401540", siteCode: "100018", deliveryCode: "DL-۵۸۷۷",  amount: 1180000, items: 1, date: "۱۴۰۴/۱۲/۱۵", delivery: "شنبه ۱۶ اسفند ۱۴۰۴",      status: "delivered", tab: "delivered", returnExpired: true },
@@ -97,32 +99,10 @@ function ProfileSectionHeading({ children, className = "mb-5" }: { children: Rea
   );
 }
 
-function ProfilePagination({ page, totalPages, onPageChange, compact = false }: { page: number; totalPages: number; onPageChange: (page: number) => void; compact?: boolean }) {
-  if (totalPages <= 1) return null;
-  const arrowClass = "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-[#CA165C] transition-opacity disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C]";
-
-  return (
-    <nav aria-label="صفحه‌بندی" className="mt-6 flex flex-wrap items-center justify-center gap-1.5" dir="rtl" style={F}>
-      <button type="button" aria-label="صفحه قبل" disabled={page === 1} onClick={() => onPageChange(page - 1)} className={arrowClass}>
-        <ChevronRight size={16} aria-hidden="true" />
-      </button>
-      {(compact ? getPaginationItems(page, totalPages) : Array.from({ length: totalPages }, (_, index) => index + 1)).map(number => typeof number === "string" ? (
-        <span key={number} aria-hidden="true" className="flex h-9 w-5 items-center justify-center text-sm text-[#CA165C]">…</span>
-      ) : (
-        <button key={number} type="button" aria-label={`صفحه ${fmt(number)}`} aria-current={page === number ? "page" : undefined} onClick={() => onPageChange(number)}
-          className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#CA165C] p-0 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] ${page === number ? "bg-[#CA165C] font-black text-white" : "bg-white font-normal text-[#CA165C]"}`}>
-          {fmt(number)}
-        </button>
-      ))}
-      <button type="button" aria-label="صفحه بعد" disabled={page === totalPages} onClick={() => onPageChange(page + 1)} className={arrowClass}>
-        <ChevronLeft size={16} aria-hidden="true" />
-      </button>
-    </nav>
-  );
-}
-
 function StatusBadge({ status }: { status: Order["status"] }) {
   const map: Record<Order["status"], { label: string; cls: string }> = {
+    awaiting_payment: { label: "در انتظار پرداخت", cls: "text-[#f47712]" },
+    awaiting_approval: { label: "در انتظار تأیید", cls: "text-[#e5a400]" },
     paid: { label: "پرداخت شده", cls: "text-green-600" },
     confirmed: { label: "تایید شده", cls: "text-green-600" },
     cancelled: { label: "لغو شده", cls: "text-red-500" },
@@ -159,7 +139,6 @@ function SurveyPanel({ orderId, onClose }: { orderId: string; onClose: () => voi
   }, []);
 
   const q = SURVEY_QUESTIONS[page];
-  const progress = (page / SURVEY_QUESTIONS.length) * 100;
 
   const goNext = () => {
     if (transitionLocked.current || page >= SURVEY_QUESTIONS.length - 1) return;
@@ -189,41 +168,32 @@ function SurveyPanel({ orderId, onClose }: { orderId: string; onClose: () => voi
 
   return (
     <div className="flex justify-center mt-3" dir="rtl">
-      <div className="w-4/5 rounded-2xl border border-gray-100 overflow-hidden" style={{ backgroundColor: "#f3f4f6" }}>
-        {/* Progress bar */}
-        <div className="h-1 bg-gray-100">
-          <div className="h-full rounded-full transition-all duration-500"
-            style={{ width: submitted ? "100%" : `${progress}%`, backgroundColor: "rgba(252, 252, 253, 0.6)" }} />
-        </div>
-
-        <div className="px-6 py-5">
+      <div className="relative w-full overflow-hidden rounded-2xl border border-[#E7E2F0] bg-[#F4F2F9] shadow-sm sm:w-4/5" aria-label={`نظرسنجی سفارش ${orderId}`}>
+        <button type="button" onClick={onClose} aria-label="بستن نظرسنجی" className="absolute left-3 top-3 z-10 flex size-9 items-center justify-center rounded-lg text-[#CA165C] focus-visible:outline-2 focus-visible:outline-[#CA165C]"><X size={20} aria-hidden="true" /></button>
+        <div className="px-4 pb-5 pt-12 sm:px-6 sm:pb-6">
           {submitted ? (
             <div className="flex flex-col items-center gap-3 py-4 text-center">
               
               <p className="text-[15px] font-extrabold" style={{ color: "#370080", ...F }}>ممنون از نظر شما!</p>
-              <p className="relative -top-5 text-[13px] font-light" style={{ color: "#370080", ...F }}>بازخورد شما برای بهبود خدمات ما بسیار ارزشمند است.</p>
+              <p className="text-sm font-normal leading-6" style={{ color: "#370080", ...F }}>بازخورد شما برای بهبود خدمات ما بسیار ارزشمند است.</p>
               <button onClick={onClose} className="mt-2 rounded-full px-5 py-2 text-[13px] font-light text-white transition-colors"
                 style={{ backgroundColor: "#CA165C", ...F }}>بستن</button>
             </div>
           ) : (
             <div key={page} style={{ animation: `${animDir === "in" ? "surveySlideIn" : "surveySlideOut"} 0.22s ease both` }}>
-              {/* Header */}
-              <div className="flex items-center justify-between mb-4">
-                <button onClick={onClose} className="transition-colors"><X size={16} color="#CA165C" /></button>
-                <span className="text-xs font-light" style={{ color: "#370080", ...F }}>{"سوال " + ["۱","۲","۳","۴","۵"][page] + " از ۵"}</span>
-              </div>
+              <span className="sr-only" role="status">{"سوال " + ["۱","۲","۳","۴","۵"][page] + " از ۵"}</span>
 
               {/* Question */}
-              <p className="mb-4 text-sm font-semibold leading-7" style={{ color: "#370080", ...F }}>{q.q}</p>
+              <p className="mb-4 text-right text-[15px] font-semibold leading-7" style={{ color: "#370080", ...F }}>{q.q}</p>
 
               {/* Options or textarea */}
               {q.opts ? (
                 <div className="grid grid-cols-2 gap-2.5">
                   {q.opts.map((opt) => (
-                      <button key={opt} onClick={() => selectOpt(opt)} disabled={animDir === "out"}
-                        className="flex items-center justify-center rounded-xl border border-gray-200 bg-white px-2 py-3 text-center focus:border-gray-200"
+                      <button type="button" key={opt} onClick={() => selectOpt(opt)} disabled={animDir === "out"} aria-pressed={answers[page] === opt}
+                        className={`flex min-h-12 items-center justify-center rounded-[18px] border bg-white px-2 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-[#370080] ${answers[page] === opt ? "border-[#370080]" : "border-[#E1DDEC]"}`}
                         style={F}>
-                        <span className="text-sm font-normal" style={{ color: "#6a7282" }}>{opt}</span>
+                        <span className="text-sm font-semibold text-[#4141D9]">{opt}</span>
                       </button>
                   ))}
                 </div>
@@ -243,10 +213,10 @@ function SurveyPanel({ orderId, onClose }: { orderId: string; onClose: () => voi
               )}
 
               {/* Dots */}
-              <div className="flex justify-center gap-1.5 mt-4">
+              <div className="mt-8 flex justify-center gap-1.5" aria-label={`مرحله ${page + 1} از ۵`}>
                 {SURVEY_QUESTIONS.map((_, i) => (
-                  <div key={i} className="rounded-full transition-all duration-300"
-                    style={{ width: i === page ? 20 : 6, height: 6, backgroundColor: i === page ? PURPLE : "#ffffff" }} />
+                  <div key={i} aria-hidden="true" className="rounded-full transition-all duration-300 motion-reduce:transition-none"
+                    style={{ width: i === page ? 20 : 6, height: 6, backgroundColor: i === page ? PURPLE : "#D8CEE9" }} />
                 ))}
               </div>
             </div>
@@ -256,6 +226,7 @@ function SurveyPanel({ orderId, onClose }: { orderId: string; onClose: () => voi
       <style>{`
         @keyframes surveySlideIn { from { opacity:0; transform:translateX(18px); } to { opacity:1; transform:translateX(0); } }
         @keyframes surveySlideOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(-18px); } }
+        @media (prefers-reduced-motion: reduce) { [aria-label^="نظرسنجی سفارش"] [style*="animation"] { animation: none !important; } }
       `}</style>
     </div>
   );
@@ -506,8 +477,6 @@ function OrderReturnPanel({ order, onSubmit, onClose }: { order: Order; onSubmit
 function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { order: Order; showPay: boolean; onReturnSubmit: (req: ReturnRequest) => void; highlighted?: boolean }) {
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
-  const statusMap = { paid: { label: "پرداخت شده", bg: "#f0fdf4", color: "#16a34a" }, confirmed: { label: "تایید شده", bg: "#f0fdf4", color: "#16a34a" }, cancelled: { label: "لغو شده", bg: "#fff1f2", color: "#e11d48" }, delivered: { label: "تحویل شده", bg: "#eff6ff", color: "#2563eb" } };
-  const s = statusMap[order.status];
   return (
     <div className="pb-2 sm:pb-3 lg:pb-4">
       <div className={`relative rounded-2xl border bg-white shadow-sm overflow-hidden ${highlighted ? "border-[#CA165C]" : "border-gray-300"}`}>
@@ -517,35 +486,33 @@ function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { or
             <span className="text-sm font-semibold sm:text-base sm:font-black" style={{ color: "#1E2939", ...F }}>
               کد سفارش: {order.id}
             </span>
-            <span className="inline-block rounded-full px-3 py-1 text-sm font-semibold sm:text-base sm:font-black" style={{ backgroundColor: "#fff", color: "#370080", ...F }}>
-              {s.label}
-            </span>
+            <OrderStatus tab={order.tab} status={order.status} />
           </div>
           {/* Order details: amount/date, site/delivery codes, items/dispatch. */}
           <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6 sm:gap-y-2" style={F}>
             <div data-order-field="amount" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
               <span className="shrink-0 text-sm font-normal text-[#6A7282]">مبلغ:</span>
-              <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{fmt(order.amount) + " \u062a\u0648\u0645\u0627\u0646"}</span>
+              <span className="max-w-full break-words text-sm font-semibold leading-5 text-[#1E2939] sm:font-bold">{fmt(order.amount) + " \u062a\u0648\u0645\u0627\u0646"}</span>
             </div>
             <div data-order-field="date" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
               <span className="shrink-0 text-sm font-normal text-[#6A7282]">تاریخ:</span>
-              <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.date}</span>
+              <span className="max-w-full break-words text-sm font-semibold leading-5 text-[#1E2939] sm:font-bold">{order.date}</span>
             </div>
             <div data-order-field="siteCode" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
               <span className="shrink-0 text-sm font-normal text-[#6A7282]">کد سفارش سایت:</span>
-              <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.siteCode}</span>
+              <span className="max-w-full break-words text-sm font-semibold leading-5 text-[#1E2939] sm:font-bold">{order.siteCode}</span>
             </div>
             <div data-order-field="deliveryCode" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
               <span className="shrink-0 text-sm font-normal text-[#6A7282]">کد تحویل:</span>
-              <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.deliveryCode}</span>
+              <span className="max-w-full break-words text-sm font-semibold leading-5 text-[#1E2939] sm:font-bold">{order.deliveryCode}</span>
             </div>
             <div data-order-field="items" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
               <span className="shrink-0 text-sm font-normal text-[#6A7282]">تعداد اقلام:</span>
-              <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{fmt(order.items)}</span>
+              <span className="max-w-full break-words text-sm font-semibold leading-5 text-[#1E2939] sm:font-bold">{fmt(order.items)}</span>
             </div>
             <div data-order-field="delivery" className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
               <span className="shrink-0 text-sm font-normal text-[#6A7282]">زمان ارسال:</span>
-              <span className="max-w-full break-words text-xs font-medium sm:font-bold leading-5 text-[#1E2939] sm:text-sm">{order.delivery}</span>
+              <span className="max-w-full break-words text-sm font-semibold leading-5 text-[#1E2939] sm:font-bold">{order.delivery}</span>
             </div>
           </div>
 
@@ -568,7 +535,7 @@ function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { or
             const activeStep = order.tab === "delivered" ? 5 : order.tab === "review" ? 2 : 2;
             return (
               <div className="w-full min-w-0 pb-2" style={{ margin: "21px 0 16px" }}>
-                <div className="flex w-full items-start sm:mr-auto sm:max-w-[480px]" style={{ gap: 0 }}>
+                <div data-order-timeline role="list" aria-label="مراحل سفارش" className="profile-order-timeline grid w-full grid-cols-6 items-start gap-y-4 sm:mr-auto sm:flex sm:max-w-[480px] sm:gap-y-0">
                   {steps.map(({ label, Icon }, i) => {
                     const stepNum = i + 1;
                     const done = stepNum < activeStep;
@@ -576,7 +543,7 @@ function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { or
                     const future = stepNum > activeStep;
                     const iconColor = future ? "#d1d5db" : PURPLE;
                     return (
-                      <div key={i} className="relative min-w-0 flex-1">
+                      <div key={i} data-order-step={stepNum} role="listitem" aria-current={active ? "step" : undefined} className={`relative col-span-2 min-w-0 sm:flex-1 ${steps.length === 5 && i === 3 ? "col-start-2 sm:col-start-auto" : steps.length === 5 && i === 4 ? "col-start-4 sm:col-start-auto" : ""}`}>
                         <div className="relative z-10 flex w-full flex-col items-center gap-1.5">
                           <div className="flex shrink-0 items-center justify-center rounded-xl transition-all"
                             style={{
@@ -590,12 +557,12 @@ function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { or
                             }}>
                             <Icon size={16} strokeWidth={future ? 1.8 : 2.2} color={iconColor} />
                           </div>
-                          <span className="w-full px-0.5 text-center leading-[18px]" style={{ fontSize: 11, fontWeight: 500, color: future ? "#d1d5db" : PURPLE, ...F }}>
+                          <span className="w-full whitespace-nowrap px-0.5 text-center leading-[18px]" style={{ fontSize: 11, fontWeight: 500, color: future ? "#d1d5db" : PURPLE, ...F }}>
                             {label}
                           </span>
                         </div>
                         {i < steps.length - 1 && (
-                          <div aria-hidden="true" style={{ position: "absolute", top: 18, left: "calc(-50% + 18px)", width: "calc(100% - 36px)", height: 2, backgroundColor: "rgba(55, 0, 128, 0.06)", borderRadius: 2 }} />
+                          <div aria-hidden="true" className={i === 2 ? "hidden sm:block" : undefined} style={{ position: "absolute", top: 18, left: "calc(-50% + 18px)", width: "calc(100% - 36px)", height: 2, backgroundColor: "rgba(55, 0, 128, 0.06)", borderRadius: 2 }} />
                         )}
                       </div>
                     );
@@ -607,48 +574,27 @@ function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { or
 
           {/* Bottom row: thumbnails right — buttons left */}
           <div
-            className="mt-4 flex flex-col items-stretch justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:gap-0"
+            className="mt-4 flex flex-col items-stretch justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center"
             dir="rtl"
           >
             {/* Product thumbnails — right */}
-            <div className="flex self-start gap-1.5 sm:self-auto">
-              {Array.from({ length: Math.min(order.items, 3) }).map((_, i) => (
-                <div key={i} className="h-9 w-9 overflow-hidden rounded-lg border border-gray-100 sm:h-12 sm:w-12">
+            <div className="flex max-w-full flex-wrap self-start gap-1.5 sm:self-auto">
+              {Array.from({ length: Math.min(order.items, 7) }).map((_, i) => (
+                <div key={i} className={`h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gray-100 sm:h-12 sm:w-12 ${i >= 4 ? "hidden sm:block" : ""}`}>
                   <ImageWithFallback src={roll2} alt="محصول" className="w-full h-full object-cover" />
                 </div>
               ))}
-              {order.items > 3 && (
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-100 text-xs font-bold sm:h-12 sm:w-12"
+              {order.items > 4 && (
+                <div className="flex h-9 min-w-9 items-center justify-center rounded-lg border border-gray-100 px-1 text-xs font-bold sm:hidden"
                   style={{ backgroundColor: "#f9fafb", color: "#6b7280", ...F }}>
-                  +{fmt(order.items - 3)}
+                  <bdi dir="ltr">+{fmt(order.items - 4)}</bdi>
                 </div>
               )}
+              {order.items > 7 && <div className="hidden h-12 min-w-12 items-center justify-center rounded-lg border border-gray-100 bg-[#f9fafb] px-1 text-xs font-bold text-[#6b7280] sm:flex" style={F}><bdi dir="ltr">+{fmt(order.items - 7)}</bdi></div>}
             </div>
             {/* Buttons — left */}
             <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:self-auto">
-              {order.status === "delivered" && order.returnExpired && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span tabIndex={0} aria-label="ثبت مرجوعی غیرفعال است" className="inline-flex cursor-not-allowed rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C]">
-                      <button type="button" disabled className="pointer-events-none inline-flex h-8 min-h-8 items-center justify-center rounded-lg border border-[#CA165C] bg-white px-[6px] py-[4.8px] text-xs font-medium text-[#CA165C] opacity-40 sm:h-auto sm:min-h-11 sm:px-[9.6px] sm:py-[6px] sm:text-sm sm:font-bold" style={F}>
-                        ثبت مرجوعی
-                      </button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent dir="rtl" side="top" sideOffset={8} className="max-w-[min(300px,calc(100vw-32px))] rounded-xl border border-gray-200 bg-white px-4 py-3 text-center text-sm font-light leading-6 text-[#CA165C] shadow-lg [&_svg]:bg-white [&_svg]:fill-white" style={F}>
-                    به دلیل گذشت سی روز از مهلت ثبت خرید؛ امکان ثبت مرجوعی وجود ندارد.
-                  </TooltipContent>
-                </Tooltip>
-              )}
-              {order.status === "delivered" && !order.returnExpired && (
-                <button onClick={() => { setReturnOpen(open => !open); setSurveyOpen(false); }}
-                  aria-expanded={returnOpen}
-                  className="inline-flex h-8 min-h-8 items-center justify-center rounded-lg px-[6px] py-[4.8px] text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:h-auto sm:min-h-11 sm:px-[9.6px] sm:py-[6px] sm:text-sm sm:font-bold"
-                  style={{ backgroundColor: "#ffffff", color: "#CA165C", border: "1px solid #CA165C", ...F }}>
-                  {returnOpen ? "بستن مرجوعی" : "ثبت مرجوعی"}
-                </button>
-              )}
-              <button className="inline-flex h-8 min-h-8 items-center justify-center rounded-lg px-[6px] py-[4.8px] sm:h-auto sm:min-h-11 text-xs font-medium sm:font-bold transition-colors sm:px-[9.6px] sm:py-[6px] sm:text-sm" style={{ backgroundColor: "#ffffff", color: "#370080", border: "1px solid #370080", ...F }}>مشاهده صورتحساب</button>
+              <button className="inline-flex h-8 min-h-8 items-center justify-center rounded-lg px-[6px] py-[4.8px] sm:h-auto sm:min-h-11 text-xs font-medium sm:font-bold transition-colors sm:px-[9.6px] sm:py-[6px] sm:text-sm" style={{ backgroundColor: "#ffffff", color: "#370080", border: "1.5px solid #370080", ...F }}>مشاهده صورتحساب</button>
               {order.status === "delivered" && (
                 <button onClick={() => { setSurveyOpen(open => !open); setReturnOpen(false); }}
                   className="inline-flex h-8 min-h-8 items-center justify-center rounded-lg px-[6px] py-[4.8px] sm:h-auto sm:min-h-11 text-xs font-medium sm:font-bold transition-colors sm:px-[9.6px] sm:py-[6px] sm:text-sm"
@@ -721,10 +667,7 @@ function OrdersSection({ returnRequests, onReturnSubmit }: { returnRequests: Ret
         <h1 className="text-right text-base font-semibold text-gray-900 sm:text-xl sm:font-black" style={F}>سفارش‌ها</h1>
       </ProfileSectionHeading>
       <div className="h-px bg-gray-100 mb-5" />
-      <div className="flex items-center border border-gray-300 rounded-xl px-4 py-2 gap-2 mb-6 bg-white sm:py-3">
-        <Search size={16} className="text-gray-400 shrink-0" />
-        <input type="text" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} aria-label="جستجوی سفارش با کد سفارش، کد سفارش سایت، شماره حواله یا Uid" placeholder="جستجو بر اساس کد سفارش، کد سفارش سایت، شماره حواله یا Uid" className="min-w-0 flex-1 bg-transparent text-sm font-light text-gray-400 outline-none text-right placeholder:text-gray-400 sm:font-normal" style={{ ...F, fontSize: 14 }} />
-      </div>
+      <OrderSearchField value={search} onChange={value => { setSearch(value); setPage(1); }} />
       <div className="mb-6 flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">
         {orderTabs.map(({ key, label, count }) => (
           <button key={key} data-order-filter aria-pressed={activeTab === key} onClick={() => { setActiveTab(key); setPage(1); }}
@@ -745,7 +688,7 @@ function OrdersSection({ returnRequests, onReturnSubmit }: { returnRequests: Ret
         <div className="flex flex-col gap-3">
           {filtered.length === 0 ? (
             <div className="text-center py-16"><ShoppingBag size={40} className="text-gray-200 mx-auto mb-3" /><p className="text-gray-400 text-sm" style={F}>{query ? "سفارشی با این مشخصات پیدا نشد" : "سفارشی در این بخش وجود ندارد"}</p></div>
-          ) : paginatedOrders.map(o => <OrderCard key={o.id} order={o} showPay={o.tab === "review"} onReturnSubmit={onReturnSubmit} highlighted={matchesUid(o)} />)}
+          ) : paginatedOrders.map(o => <OrderCard key={o.id} order={o} showPay={o.tab === "review" && o.status === "awaiting_payment"} onReturnSubmit={onReturnSubmit} highlighted={matchesUid(o)} />)}
         </div>
       )}
       <ProfilePagination page={page} totalPages={totalPages} onPageChange={setPage} compact />
@@ -890,7 +833,7 @@ function NotificationsSection() {
 
 // ─── Quick Order ───────────────────────────────────────────────────────────
 
-type Product = { id: string; name: string; inStock: boolean; price: number | null; };
+type Product = { id: string; name: string; inStock: boolean; price: number | null; originalPrice?: number; };
 
 const allProducts: Product[] = [
   { id: "201005", name: "پنتونکست 201005", inStock: false, price: null },
@@ -902,29 +845,34 @@ const allProducts: Product[] = [
   { id: "202037", name: "کد 202037",    inStock: false, price: null },
   { id: "201060", name: "پنتونکست 201060", inStock: false, price: null },
   { id: "201081", name: "پنتونکست 201081", inStock: false, price: null },
-  { id: "201084", name: "پنتونکست 201084", inStock: true,  price: 1900000 },
+  { id: "201084", name: "پنتونکست 201084", inStock: true,  price: 1900000, originalPrice: 2000000 },
   { id: "201089", name: "پنتونکست 201089", inStock: false, price: null },
   { id: "201003", name: "پنتونکست 201003", inStock: false, price: null },
-  { id: "201090", name: "پنتونکست 201090", inStock: true,  price: 2100000 },
-  { id: "202010", name: "کد 202010",    inStock: true,  price: 1750000 },
+  { id: "201090", name: "پنتونکست 201090", inStock: true,  price: 2100000, originalPrice: 2300000 },
+  { id: "202010", name: "کد 202010",    inStock: true,  price: 1750000, originalPrice: 1950000 },
 ];
 
-const categories = [
-  { key: "all",       label: "همه محصولات", bold: true  },
+const quickOrderBrands = [
   {
-    key: "brands", label: "برندها", bold: false,
-    children: ["برند ۱", "برند ۲", "برند ۳"],
-  },
-  {
-    key: "wallpaper", label: "کاغذدیواری", bold: false,
-    children: [
-      "آلبوم پنتونکست(۱)", "آلبوم پنتونکست(۲)",
-      "آلبوم ۲(۲)", "فری استایل (۱)", "آلبوم ۲(۱)",
+    key: "extreme-walls", label: "اکستریم والز",
+    albums: [
+      "آلبوم پلوتونیوم", "آلبوم راکتور", "آلبوم H۲O",
+      "آلبوم کربن(۱)", "آلبوم کربن(۲)", "آلبوم کربن(۳)",
+      "آلبوم تیتانیوم(۱)", "آلبوم پمپو(۱)", "آلبوم کروم(۱)",
+      "چسب ۱ کیلویی", "چسب ۲۵۰ گرمی", "آلبوم اتم(۲)", "آلبوم پلوتونیوم(۲)",
     ],
   },
-  { key: "popular",   label: "پرفروش‌ها",    bold: false },
-  { key: "newest",    label: "جدیدترین‌ها",   bold: false },
-  { key: "selected",  label: "منتخب",        bold: false },
+  {
+    key: "next", label: "نکست والکاورینگ",
+    albums: [
+      "آلبوم پنتونکست(۱)", "آلبوم پنتونکست(۲)", "آلبوم پنتونکست(۳)",
+      "آلبوم تکسچر(۱)", "آلبوم تکسچر(۲)", "آلبوم تکسچر(۳)",
+      "آلبوم نیچرا(۱)", "آلبوم وینتیج(۱)", "آلبوم ژوال(۱)",
+      "آلبوم فری استایل(۱)", "آلبوم موتیو(۱)", "چسب ۲۵۰ گرمی", "آلبوم پینت(۱)",
+    ],
+  },
+  { key: "wall-master", label: "وال‌مستر", albums: ["آلبوم نیوارا", "آلبوم اوپالین", "آلبوم لورن", "آلبوم ولوریا"] },
+  { key: "fine-decor", label: "فاین دکور", albums: ["آلبوم مدلی بیس"] },
 ];
 
 const PAGE_SIZE = 10;
@@ -934,7 +882,10 @@ function QuickOrderSection() {
   const [search, setSearch] = useState("");
   const [onlyStock, setOnlyStock] = useState(false);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [expandedCat, setExpandedCat] = useState<string | null>("wallpaper");
+  const [brandsOpen, setBrandsOpen] = useState(true);
+  const [expandedBrands, setExpandedBrands] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(quickOrderBrands.map(brand => [brand.key, true])));
+  const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
   const filtered = allProducts.filter(p => {
@@ -969,27 +920,46 @@ function QuickOrderSection() {
           <button type="button" onClick={() => setCategoryOpen(open => !open)} aria-expanded={categoryOpen} aria-controls="profile-quick-categories" className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-right text-sm font-semibold leading-6 text-[#1E2939] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA165C] xl:hidden" style={F}><span className="min-w-0 flex-1 text-right">دسته‌بندی</span><ChevronDown size={16} className={`shrink-0 text-[#6A7282] transition-transform ${categoryOpen ? "rotate-180" : ""}`} aria-hidden="true" /></button>
           <div className="hidden border-b border-gray-200 px-4 py-3 text-right text-sm font-semibold leading-6 text-[#1E2939] xl:block" style={F}>دسته‌بندی</div>
           <div id="profile-quick-categories" className={categoryOpen ? "block border-t border-gray-200 xl:border-t-0" : "hidden xl:block"}>
-          {categories.map(cat => (
-            <div key={cat.key}>
-              <button
-                onClick={() => cat.children ? setExpandedCat(expandedCat === cat.key ? null : cat.key) : null}
-                className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-right text-[13px] font-light leading-6 text-[#6A7282]"
-                style={F}
-              >
-                <span className="flex-1 text-right">{cat.label}</span>
-                {cat.children && (expandedCat === cat.key ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
+            <nav aria-label="دسته‌بندی برند و آلبوم" className="max-h-80 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#D1D5DB_transparent] xl:max-h-[520px]" style={F}>
+              <button type="button" onClick={() => { setSelectedAlbum(null); setPage(1); }} aria-pressed={selectedAlbum === null}
+                className="min-h-11 w-full px-4 py-2.5 text-right text-[13px] font-medium leading-6 text-[#1E2939] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA165C]">
+                همه محصولات
               </button>
-              {cat.children && expandedCat === cat.key && (
-                <div className="bg-white border-t border-gray-100">
-                  {cat.children.map(child => (
-                    <button key={child} className="min-h-10 w-full px-6 py-2 text-right text-[13px] font-light leading-6 text-[#6A7282]" style={F}>
-                      {child}
-                    </button>
+              <button type="button" onClick={() => setBrandsOpen(open => !open)} aria-expanded={brandsOpen} aria-controls="profile-quick-brands"
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-right text-[13px] font-medium leading-6 text-[#1E2939] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA165C]">
+                <span>برند</span>
+                <ChevronDown size={12} className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${brandsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+              {brandsOpen && (
+                <ul id="profile-quick-brands" className="m-0 list-none bg-white px-3 pb-1">
+                  {quickOrderBrands.map(brand => (
+                    <li key={brand.key} className="border-b border-gray-200 last:border-b-0">
+                      <button type="button" onClick={() => setExpandedBrands(current => ({ ...current, [brand.key]: !current[brand.key] }))}
+                        aria-expanded={expandedBrands[brand.key]} aria-controls={`profile-quick-albums-${brand.key}`}
+                        className="flex min-h-11 w-full items-center justify-between gap-2 py-2.5 pr-2 text-right text-[13px] font-medium leading-6 text-[#1E2939] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA165C]">
+                        <span className="min-w-0">{brand.label}</span>
+                        <ChevronDown size={12} className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${expandedBrands[brand.key] ? "rotate-180" : ""}`} aria-hidden="true" />
+                      </button>
+                      {expandedBrands[brand.key] && (
+                        <ul id={`profile-quick-albums-${brand.key}`} className="m-0 list-none pb-2">
+                          {brand.albums.map((album, index) => {
+                            const key = `${brand.key}-${index}`;
+                            return (
+                              <li key={key}>
+                                <button type="button" aria-pressed={selectedAlbum === key} onClick={() => { setSelectedAlbum(key); setPage(1); }}
+                                  className={`min-h-10 w-full rounded-lg py-2 pl-1 pr-5 text-right text-[13px] font-medium leading-6 transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA165C] ${selectedAlbum === key ? "text-[#CA165C]" : "text-[#1E2939]"}`}>
+                                  {album}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
-            </div>
-          ))}
+            </nav>
           </div>
         </div>
 
@@ -1022,17 +992,17 @@ function QuickOrderSection() {
             <table className="w-full table-fixed border-collapse text-center" style={F}>
               <caption className="sr-only">محصولات سفارش سریع</caption>
               <colgroup>
-                <col className="w-[49%] sm:w-[36%]" />
-                <col className="w-[34%] sm:w-[26%]" />
-                <col className="w-[17%] sm:w-[16%]" />
-                <col className="hidden sm:table-column sm:w-[22%]" />
+                <col className="w-1/4" />
+                <col className="w-1/4" />
+                <col className="w-1/4" />
+                <col className="w-1/4" />
               </colgroup>
               <thead className="bg-[#F4F4F6] text-xs font-semibold leading-5 text-[#1E2939] sm:text-sm">
                 <tr>
-                  <th scope="col" className="px-2 py-2.5 text-right font-semibold sm:px-3 sm:py-3"><span className="sm:hidden">محصول و قیمت</span><span className="hidden sm:inline">نام محصول</span></th>
-                  <th scope="col" className="px-1 py-2.5 font-semibold sm:px-2 sm:py-3">مقدار</th>
-                  <th scope="col" className="px-0 py-2.5 font-semibold sm:px-2 sm:py-3">موجودی</th>
-                  <th scope="col" className="hidden px-1 py-2.5 font-semibold sm:table-cell sm:px-2 sm:py-3">قیمت</th>
+                  <th scope="col" className="px-2 py-4 text-right font-semibold sm:px-3 sm:py-5">نام محصول</th>
+                  <th scope="col" className="px-1 py-4 font-semibold sm:px-2 sm:py-5">تعداد</th>
+                  <th scope="col" className="px-0 py-4 font-semibold sm:px-2 sm:py-5">موجودی</th>
+                  <th scope="col" className="whitespace-nowrap px-0.5 py-4 text-[11px] font-semibold sm:px-2 sm:py-5 sm:text-sm">قیمت <span className="text-[9px] font-normal sm:text-xs">(تومان)</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -1040,18 +1010,26 @@ function QuickOrderSection() {
                   <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-[#6A7282]">محصولی یافت نشد</td></tr>
                 ) : paginated.map((p, i) => (
                   <tr key={p.id} className={`border-t border-gray-100 ${i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}`}>
-                    <th scope="row" className="break-words px-2 py-2.5 text-right text-xs font-normal leading-5 text-[#6A7282] sm:px-3 sm:py-3.5 sm:text-sm sm:font-normal"><span className="block">{p.name}</span><span className="mt-1 block whitespace-nowrap text-xs font-light tabular-nums leading-5 sm:hidden"><span className="sr-only">قیمت: </span>{p.price ? fmt(p.price) : "−"}</span></th>
+                    <th scope="row" className="break-words px-2 py-2.5 text-right text-[13px] font-medium leading-5 text-[#6A7282] sm:px-3 sm:py-3.5 sm:text-sm sm:font-normal">
+                      <span className="block truncate sm:inline" title={p.name}>{p.name.endsWith(p.id) ? p.name.slice(0, -p.id.length).trim() : p.name}</span>{" "}
+                      <bdi dir="ltr" className="block whitespace-nowrap sm:inline">{p.id.replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</bdi>
+                    </th>
                     <td className="px-0.5 py-2.5 sm:px-2 sm:py-3.5">
-                      <div className="flex items-center justify-center gap-0.5 sm:gap-1">
-                        <button type="button" aria-label={`افزایش تعداد ${p.name}`} onClick={() => { const q = (quantities[p.id] ?? 0) + 1; setQty(p.id, q); if (p.inStock) addToCart(1); }}
-                          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-[#6A7282] transition-colors hover:border-[#370080] hover:bg-[#370080] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370080] sm:size-8"><Plus size={14} strokeWidth={1.5} aria-hidden="true" /></button>
-                        <span aria-live="polite" aria-atomic="true" className="min-w-3.5 text-center text-xs font-normal tabular-nums text-[#6A7282] sm:min-w-5 sm:text-sm sm:font-normal">{fmt(quantities[p.id] ?? 0)}</span>
-                        <button type="button" aria-label={`کاهش تعداد ${p.name}`} disabled={(quantities[p.id] ?? 0) === 0} onClick={() => { if ((quantities[p.id] ?? 0) > 0) { setQty(p.id, (quantities[p.id] ?? 0) - 1); if (p.inStock) addToCart(-1); } }}
-                          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-[#6A7282] transition-colors hover:border-[#370080] hover:bg-[#370080] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-300 disabled:hover:bg-white disabled:hover:text-[#6A7282] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370080] sm:size-8"><Minus size={14} strokeWidth={1.5} aria-hidden="true" /></button>
-                      </div>
+                      <ProfileQuantityStepper value={quantities[p.id] ?? 0} tone="pink" showValueBorder={false} compactSpacing label={p.name} onChange={quantity => {
+                        const difference = quantity - (quantities[p.id] ?? 0);
+                        setQty(p.id, quantity);
+                        if (p.inStock) addToCart(difference);
+                      }} />
                     </td>
                     <td className={`px-0.5 py-2.5 text-xs font-medium leading-5 sm:px-2 sm:py-3.5 sm:text-sm ${p.inStock ? "text-[#370080]" : "text-[#CA165C]"}`}>{p.inStock ? "دارد" : "ندارد"}</td>
-                    <td className="hidden whitespace-nowrap px-1 py-2.5 text-xs font-light tabular-nums leading-5 text-[#6A7282] sm:table-cell sm:px-2 sm:py-3.5 sm:text-sm sm:font-normal">{p.price ? fmt(p.price) : "−"}</td>
+                    <td className="whitespace-nowrap px-0.5 py-2.5 text-sm font-normal tracking-[-0.4px] leading-5 text-[#6A7282] [font-variant-numeric:proportional-nums] max-[360px]:text-xs sm:px-2 sm:py-3.5">
+                      {p.price !== null ? (
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className="font-medium text-[#1E2939]"><span className="sr-only">قیمت بعد از تخفیف: </span>{fmt(p.price)}</span>
+                          {p.originalPrice !== undefined && p.originalPrice > p.price && <span><span className="sr-only">قیمت قبل از تخفیف: </span><del className="decoration-1">{fmt(p.originalPrice)}</del></span>}
+                        </div>
+                      ) : "−"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1089,7 +1067,7 @@ function SavedListsSection() {
     navigate(`/profile?${search.toString()}`, { preventScrollReset: true });
   };
   return <div className="min-w-0" style={F}>
-    <ProfileSectionHeading><h1 className="text-right text-base font-black text-gray-900 sm:text-xl">لیست‌ها</h1></ProfileSectionHeading>
+    <ProfileSectionHeading><h1 className="text-right text-base font-black text-gray-900 sm:text-xl">لیست‌ها و علاقه‌مندی‌ها</h1></ProfileSectionHeading>
     <div className="mb-5 h-px bg-gray-200" />
     <Tabs dir="rtl" value={view} onValueChange={changeView} className={view === "favorites" ? "gap-[60px]" : "gap-5"}>
       <TabsList aria-label="بخش‌های لیست‌ها" className="flex h-auto w-fit max-w-full justify-start gap-1.5 bg-transparent p-0 sm:gap-2">
@@ -1308,22 +1286,22 @@ function ReturnUploadBoxes({ resetKey, disabled = false, onProductsChange, onRec
   );
 }
 
-function ReturnRequestItemRow({ item, onRemove }: { item: ReturnItem; onRemove: () => void }) {
+function ReturnRequestItemRow({ item, onRemove, onQuantityChange }: { item: ReturnItem; onRemove: () => void; onQuantityChange: (quantity: number) => void }) {
   return (
     <tr data-return-request-item className="border-t border-gray-200 bg-white first:border-t-0">
-      <td className="px-3 py-3 align-middle sm:px-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-gray-200">
+      <td className="px-2 py-3 align-middle sm:px-4">
+        <div className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:text-right sm:items-center sm:gap-3">
+          <div className="size-8 shrink-0 overflow-hidden rounded-lg border border-gray-200 sm:size-11">
             <ImageWithFallback src={roll2} alt={item.product.name} className="h-full w-full object-cover" />
           </div>
-          <span className="whitespace-nowrap text-sm font-semibold leading-6 text-[#1E2939]">{item.product.name}</span>
+          <span className="min-w-0 break-words text-xs font-semibold leading-5 text-[#1E2939] sm:text-sm sm:leading-6">{item.product.name}</span>
         </div>
       </td>
-      <td className="px-3 py-3 text-center align-middle sm:px-4">
-        <span dir="ltr" className="inline-block whitespace-nowrap text-sm font-medium tabular-nums text-[#1E2939]">{item.product.uid}</span>
+      <td className="px-1 py-3 text-center align-middle sm:px-4">
+        <ProfileQuantityStepper value={item.qty} min={1} tone="pink" showValueBorder={false} compactSpacing label={item.product.name} onChange={onQuantityChange} />
       </td>
       <td className="px-2 py-3 text-center align-middle">
-        <button type="button" onClick={onRemove} aria-label={`حذف ردیف ${item.product.uid}`} className="min-h-8 rounded-lg border border-[#CA165C] bg-[#CA165C] px-3 py-1 text-sm font-medium text-white transition-colors hover:bg-[#D5457D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C]">
+        <button type="button" onClick={onRemove} aria-label={`حذف ردیف ${item.product.name}`} className="min-h-8 rounded-lg border border-[#CA165C] bg-[#CA165C] px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-[#D5457D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:px-3 sm:text-sm">
           حذف
         </button>
       </td>
@@ -1364,11 +1342,11 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
     if (submitTimer.current !== null) clearTimeout(submitTimer.current);
   }, []);
 
-  const uidQuery = search
+  const rollCodeQuery = search
     .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
     .trim();
-  const filtered = returnableUidProducts.filter(product => product.uid.includes(uidQuery));
+  const filtered = returnableUidProducts.filter(product => product.name.includes(rollCodeQuery));
 
   const selectProduct = (p: ReturnProduct) => {
     if (!items.find(i => i.product.id === p.id)) {
@@ -1425,7 +1403,7 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
       <fieldset disabled={isSubmitting} className="min-w-0">
       {/* Shipping method and product search */}
       <div className="mb-5 flex flex-col items-stretch gap-4 sm:flex-row sm:items-end">
-        <div className="flex w-full flex-col gap-2 sm:w-2/5">
+        <div className="flex w-full flex-col gap-2 sm:w-1/3">
           <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>انتخاب شیوه ارسال</label>
           <div className="relative w-full" ref={shippingDropRef}>
           <button
@@ -1479,10 +1457,10 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
               onChange={e => { setSearch(e.target.value); setDropdownOpen(true); }}
               onFocus={() => setDropdownOpen(true)}
               onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setDropdownOpen(false); } }}
-              aria-label="جستجوی UID برای ثبت مرجوعی"
+              aria-label="جستجوی کد کالا برای ثبت مرجوعی"
               aria-expanded={dropdownOpen}
               aria-controls="return-uid-results"
-              placeholder="جستجوی UID رول..."
+              placeholder="جستجوی کد کالا"
               className="min-w-0 flex-1 bg-transparent text-right text-sm font-normal text-[#6A7282] outline-none placeholder:text-[#6A7282]"
               style={{ ...F, fontSize: 14, fontWeight: 400 }}
             />
@@ -1490,9 +1468,6 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
           </div>
           {dropdownOpen && (
             <div id="return-uid-results" className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden max-h-56 overflow-y-auto">
-              <p className="sticky top-0 z-10 border-b border-gray-200 bg-white px-4 py-3 text-right text-sm font-light leading-6 text-[#CA165C]" style={F}>
-                توجه: uid رول هایی که از زمان خرید آنها 30 روز نگذشته باشد، در این لیست نمایش داده می شوند.
-              </p>
               {filtered.map(p => {
                 const already = !!items.find(i => i.product.id === p.id);
                 return (
@@ -1504,7 +1479,7 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
                     className={`w-full flex items-center justify-between px-4 py-3 text-sm text-right transition-colors border-b border-gray-100 last:border-0 ${already ? "bg-gray-50 cursor-default" : "hover:bg-gray-50"}`}
                     style={F}
                   >
-                    <span dir="ltr" className={`tabular-nums ${already ? "text-gray-400" : "text-[#1E2939]"}`}>{p.uid}</span>
+                    <span className={`min-w-0 break-words ${already ? "text-gray-400" : "text-[#1E2939]"}`}>{p.name.replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>
                     {already && <CheckCircle2 size={15} className="text-[#3d1a6e] shrink-0" />}
                   </button>
                 );
@@ -1517,22 +1492,22 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
 
       {/* Items list */}
       {items.length > 0 && (
-        <div className="mb-6 mt-8 overflow-x-auto" role="region" aria-label="جدول UIDهای انتخاب‌شده برای مرجوعی" tabIndex={0}>
-          <div className="flex min-w-[640px] flex-col gap-2" style={F}>
-            <div aria-hidden="true" className="grid grid-cols-3 rounded-2xl border border-gray-200 bg-white text-sm font-normal leading-6 text-[#6A7282]">
-              <span className="px-3 py-4 text-right sm:px-4">محصول</span>
-              <span className="px-3 py-4 text-center sm:px-4">UID</span>
-              <span className="px-3 py-4 text-center sm:px-4">حذف ردیف ثبت شده</span>
+        <div className="mb-6 mt-8 w-full min-w-0" role="region" aria-label="جدول کالاهای انتخاب‌شده برای مرجوعی">
+          <div className="flex w-full min-w-0 flex-col gap-2" style={F}>
+            <div aria-hidden="true" className="grid grid-cols-3 rounded-2xl border border-gray-200 bg-white text-xs font-normal leading-6 text-[#6A7282] sm:text-sm">
+              <span className="px-2 py-4 text-center sm:px-4 sm:text-right">محصول</span>
+              <span className="px-1 py-4 text-center sm:px-4">تعداد</span>
+              <span className="px-1 py-4 text-center sm:px-4">حذف</span>
             </div>
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
               <table className="w-full table-fixed border-collapse text-right">
                 <caption className="sr-only">اقلام انتخاب‌شده برای ثبت درخواست مرجوعی</caption>
                 <colgroup><col className="w-1/3" /><col className="w-1/3" /><col className="w-1/3" /></colgroup>
                 <thead className="sr-only">
-                  <tr><th scope="col">محصول</th><th scope="col">UID</th><th scope="col">حذف ردیف ثبت شده</th></tr>
+                  <tr><th scope="col">محصول</th><th scope="col">تعداد</th><th scope="col">حذف ردیف ثبت شده</th></tr>
                 </thead>
                 <tbody>
-                  {items.map(item => <ReturnRequestItemRow key={item.product.id} item={item} onRemove={() => removeItem(item.product.id)} />)}
+                  {items.map(item => <ReturnRequestItemRow key={item.product.id} item={item} onRemove={() => removeItem(item.product.id)} onQuantityChange={quantity => setItems(previous => previous.map(row => row.product.id === item.product.id ? { ...row, qty: quantity } : row))} />)}
                 </tbody>
               </table>
             </div>
@@ -1540,7 +1515,7 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
         </div>
       )}
 
-      <div className="mb-6">
+      <div className="mb-6 pt-[10px]">
         <ReturnUploadBoxes resetKey={uploadResetKey} disabled={isSubmitting}
           onProductsChange={setHasProductImages}
           onProductFilesChange={setProductImageFiles}
@@ -1606,18 +1581,18 @@ function ReturnRequestImages({ request }: { request: ReturnRequest }) {
   }, [request.productImages, request.shippingReceipt]);
   const productImages = request.productImages?.length ? previews.products : [trendImg1];
   return (
-    <div className="mt-4 grid max-w-[560px] grid-cols-2 items-start gap-4 px-3 sm:px-6">
+    <div className="mt-4 grid max-w-[560px] grid-cols-2 items-start gap-2 px-3 sm:gap-4 sm:px-6">
       <div className="min-w-0">
-        <p className="mb-2 min-h-12 text-sm font-normal leading-6 text-[#6A7282] sm:min-h-0">رسید باربری</p>
-        <div data-return-receipt className="w-full max-w-[240px] rounded-2xl border border-gray-200 bg-white p-2 shadow-sm sm:p-3">
+        <p className="mb-1 min-h-10 text-[13px] font-normal leading-5 sm:text-sm text-[#6A7282] sm:mb-2 sm:min-h-0 sm:leading-6">رسید باربری</p>
+        <div data-return-receipt className="w-full max-w-[240px] rounded-2xl border border-gray-200 bg-white p-[5.333px] shadow-sm sm:p-3">
           <div className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-gray-200">
             <ImageWithFallback src={previews.receipt ?? roll2} alt="رسید باربری" className="h-full w-full object-cover" />
           </div>
         </div>
       </div>
       <div className="min-w-0">
-        <p className="mb-2 min-h-12 text-sm font-normal leading-6 text-[#6A7282] sm:min-h-0">تصویر کالای مرجوعی</p>
-        <div data-return-product-image className={`grid w-full max-w-[240px] gap-2 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm sm:p-3 ${productImages.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+        <p className="mb-1 min-h-10 text-[13px] font-normal leading-5 sm:text-sm text-[#6A7282] sm:mb-2 sm:min-h-0 sm:leading-6">تصویر کالای مرجوعی</p>
+        <div data-return-product-image className={`grid w-full max-w-[240px] gap-2 rounded-2xl border border-gray-200 bg-white p-[5.333px] shadow-sm sm:p-3 ${productImages.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
           {productImages.map((src, index) => <div key={src} className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-gray-200"><ImageWithFallback src={src} alt={`تصویر کالای مرجوعی ${fmt(index + 1)}`} className="h-full w-full object-cover" /></div>)}
         </div>
       </div>
@@ -1652,9 +1627,9 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
             <colgroup><col className="w-1/3" /><col className="w-1/3" /><col className="w-1/3" /></colgroup>
             <thead className="bg-[#F4F4F6] text-xs font-semibold leading-5 text-[#1E2939] sm:text-sm">
               <tr>
-                <th scope="col" className="break-words px-3 py-3 text-right align-top font-semibold sm:px-6">تعداد اقلام مرجوعی</th>
-                <th scope="col" className="px-3 py-3 text-right align-top font-semibold sm:px-6">تاریخ</th>
-                <th scope="col" className="break-words px-3 py-3 text-right align-top font-semibold sm:px-6">شناسه درخواست مرجوعی</th>
+                <th scope="col" className="break-words px-3 py-3 text-center align-top font-semibold sm:px-6 sm:text-right">تعداد اقلام مرجوعی</th>
+                <th scope="col" className="px-3 py-3 text-center align-top font-semibold sm:px-6 sm:text-right">تاریخ</th>
+                <th scope="col" className="break-words px-3 py-3 text-center align-top font-semibold sm:px-6 sm:text-right">شناسه درخواست مرجوعی</th>
               </tr>
             </thead>
             <tbody>
@@ -1671,15 +1646,15 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
                     <tr data-return-summary={req.id} onClick={toggle} className="cursor-pointer border-t border-gray-200 bg-white transition-colors hover:bg-gray-50">
                       <td className="px-3 py-2 text-right align-middle text-xs font-light tabular-nums text-[#CA165C] sm:px-6 sm:py-3 sm:text-sm">
                         <button type="button" aria-expanded={isOpen} aria-controls={detailId} aria-label={`${isOpen ? "بستن" : "نمایش"} جزئیات درخواست ${reqCode}`} onClick={event => { event.stopPropagation(); toggle(); }}
-                          className="flex min-h-11 w-full items-center gap-2 rounded-lg bg-transparent p-0 text-right text-xs font-light text-[#CA165C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:hidden">
+                          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-transparent p-0 text-center text-xs font-light text-[#CA165C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:hidden">
                           <ChevronDown size={12} className={`shrink-0 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                           <span>{fmt(req.items.length)}</span>
                         </button>
                         <span className="hidden sm:inline">{fmt(req.items.length)}</span>
                       </td>
-                      <td className="py-2 pl-1 pr-3 text-right align-middle text-xs font-light tabular-nums text-[#6A7282] sm:px-6 sm:py-3 sm:text-sm sm:font-normal"><span dir="ltr" className="inline-block whitespace-nowrap">{req.date}</span></td>
-                      <td className="py-2 pl-0.5 pr-3 align-middle sm:px-6 sm:py-3">
-                        <span data-return-code dir="ltr" className="block min-w-0 break-all text-right text-xs font-light leading-5 text-[#6A7282] sm:hidden">{reqCode}</span>
+                      <td className="px-3 py-2 text-center align-middle text-xs font-light tabular-nums text-[#6A7282] sm:px-6 sm:py-3 sm:text-right sm:text-sm sm:font-normal"><span dir="ltr" className="inline-block whitespace-nowrap">{req.date}</span></td>
+                      <td className="px-3 py-2 align-middle sm:px-6 sm:py-3">
+                        <span data-return-code dir="ltr" className="block min-w-0 break-all text-center text-xs font-light leading-5 text-[#6A7282] sm:hidden">{reqCode}</span>
                         <button type="button" aria-expanded={isOpen} aria-controls={detailId} aria-label={`${isOpen ? "بستن" : "نمایش"} جزئیات درخواست ${reqCode}`} onClick={event => { event.stopPropagation(); toggle(); }}
                           className="hidden min-h-11 w-full min-w-0 items-center justify-between gap-0 rounded-lg bg-transparent p-0 text-right text-xs font-light leading-5 text-[#6A7282] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:flex sm:gap-2 sm:text-sm sm:font-normal">
                           <span data-return-code dir="ltr" className="min-w-0 break-all">{reqCode}</span>
@@ -1693,52 +1668,44 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
                           <div className="min-h-0 overflow-hidden">
                             <div className="border-t border-gray-200 pb-8 pt-4">
                               <p data-return-items-title className="mb-3 px-9 text-right text-sm font-normal leading-6 text-[#6A7282] sm:px-18">اقلام مرجوعی</p>
-                              <div className="overflow-x-auto px-3 sm:px-6" role="region" aria-label="اقلام و قیمت مرجوعی" tabIndex={0}>
-                                <div className="flex min-w-[760px] flex-col gap-2">
-                                <div aria-hidden="true" className="grid grid-cols-4 rounded-2xl border border-gray-200 bg-white text-sm font-normal leading-6 text-[#6A7282]">
-                                  <span className="px-2 py-4 text-right sm:px-4">محصول</span>
-                                  <span className="px-2 py-4 text-center sm:px-4">UID</span>
-                                  <span className="px-2 py-4 text-center sm:px-4">تعداد</span>
-                                  <span className="px-2 py-4 text-center sm:px-4">قیمت</span>
+                              <div className="min-w-0 px-2 sm:px-6" role="region" aria-label="اقلام و قیمت مرجوعی">
+                                <div className="flex w-full min-w-0 flex-col gap-2">
+                                <div aria-hidden="true" className="grid grid-cols-3 rounded-2xl border border-gray-200 bg-white text-xs font-normal leading-6 text-[#6A7282] sm:text-sm">
+                                  <span className="px-1 py-4 text-center sm:px-4 sm:text-right">محصول</span>
+                                  <span className="px-1 py-4 text-center sm:px-4">تعداد</span>
+                                  <span className="px-1 py-4 text-center sm:px-4">قیمت</span>
                                 </div>
                                 <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                                 <table className="w-full table-fixed border-collapse text-right">
                                   <caption className="sr-only">اقلام مرجوعی درخواست {reqCode}</caption>
-                                  <colgroup><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /></colgroup>
+                                  <colgroup><col className="w-1/3" /><col className="w-1/3" /><col className="w-1/3" /></colgroup>
                                   <thead className="sr-only">
-                                    <tr><th scope="col">محصول</th><th scope="col">UID</th><th scope="col">تعداد</th><th scope="col">قیمت</th></tr>
+                                    <tr><th scope="col">محصول</th><th scope="col">تعداد</th><th scope="col">قیمت</th></tr>
                                   </thead>
                                   <tbody>
-                                {req.items.map((item, index) => {
-                                  const fallbackUid = `${item.product.id.replace(/\D/g, "")}${String(index + 1).padStart(10, "0")}`.slice(0, 16);
-                                  const uid = item.product.uid ?? fallbackUid;
-                                  return (
+                                {req.items.map(item => (
                                   <tr key={item.product.id} className="h-[70px] border-t border-gray-200 first:border-t-0">
-                                    <td className="px-2 py-3 align-middle sm:px-4">
-                                      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                                      <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-gray-200">
+                                    <td className="px-1 py-3 align-middle sm:px-4">
+                                      <div className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:gap-3 sm:text-right">
+                                      <div className="size-8 shrink-0 overflow-hidden rounded-lg border border-gray-200 sm:size-11">
                                         <ImageWithFallback src={roll2} alt={item.product.name} className="h-full w-full object-cover" />
                                       </div>
-                                      <span className="min-w-0 break-words text-sm font-medium leading-6 text-[#1E2939]">{item.product.name}</span>
+                                      <span className="min-w-0 break-words text-xs font-medium leading-5 text-[#1E2939] sm:text-sm sm:leading-6">{item.product.name}</span>
                                       </div>
                                     </td>
-                                    <td className="px-2 py-3 text-center align-middle sm:px-4">
-                                      <span dir="ltr" className="block whitespace-nowrap text-center text-sm font-medium tabular-nums text-[#1E2939]">{uid}</span>
+                                    <td className="px-1 py-3 text-center align-middle sm:px-4">
+                                      <span data-return-item-quantity className="inline-block whitespace-nowrap rounded-lg border border-[#CA165C] bg-white px-1.5 py-1 text-xs font-light leading-5 text-[#CA165C] sm:px-2">{fmt(item.qty)} عدد</span>
                                     </td>
-                                    <td className="px-2 py-3 text-center align-middle sm:px-4">
-                                      <span data-return-item-quantity className="whitespace-nowrap rounded-lg border border-[#CA165C] bg-white px-2 py-1 text-xs font-light leading-5 text-[#CA165C]">{fmt(item.qty)} عدد</span>
-                                    </td>
-                                    <td className="whitespace-nowrap px-2 py-3 text-center align-middle text-sm font-medium tabular-nums text-[#1E2939] sm:px-4">
-                                      {item.product.unitPrice !== undefined ? `${fmt(item.product.unitPrice)} تومان` : "—"}
+                                    <td className="px-1 py-3 text-center align-middle text-xs font-medium text-[#1E2939] [overflow-wrap:anywhere] sm:px-4 sm:text-sm">
+                                      {item.product.unitPrice !== undefined ? <>{fmt(item.product.unitPrice)} <span className="block text-[10px] sm:inline sm:text-xs">تومان</span></> : "—"}
                                     </td>
                                   </tr>
-                                  );
-                                })}
+                                ))}
                                   </tbody>
                                   <tfoot>
                                     <tr className="border-t border-gray-200 text-sm font-semibold text-[#CA165C]">
-                                      <th scope="row" colSpan={3} className="px-2 py-4 text-right sm:px-4">قیمت کل</th>
-                                      <td data-return-total-price className="whitespace-nowrap px-2 py-4 text-center tabular-nums sm:px-4">{totalPrice !== null ? `${fmt(totalPrice)} تومان` : "—"}</td>
+                                      <th scope="row" colSpan={2} className="px-1 py-4 text-right sm:px-4">قیمت کل</th>
+                                      <td data-return-total-price className="px-1 py-4 text-center text-xs [overflow-wrap:anywhere] sm:px-4 sm:text-sm">{totalPrice !== null ? <>{fmt(totalPrice)} <span className="block text-[10px] sm:inline sm:text-xs">تومان</span></> : "—"}</td>
                                     </tr>
                                   </tfoot>
                                 </table>
@@ -1830,14 +1797,16 @@ function StatementSection() {
 
   return (
     <div>
+      <ProfileSectionHeading><h1 className="text-right text-base font-black text-gray-900 sm:text-xl" style={F}>صورتحساب</h1></ProfileSectionHeading>
+      <div className="mb-5 h-px bg-gray-200" />
       {/* Header row: balance and print actions */}
-      <div className="flex items-center justify-between pb-4 mb-5 border-b border-gray-200">
+      <div className="flex items-center justify-between pb-4 mb-[5px]">
         <h1 className="text-base font-black text-gray-900 text-right" style={F}>
           مانده حساب : <span className="font-normal text-[#6A7282]">۰تومان</span>
         </h1>
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-2 rounded-xl border border-[#CA165C] bg-white px-4 py-2 text-sm text-[#CA165C] transition-colors hover:bg-gray-50"
+          className="hidden items-center gap-2 rounded-xl border border-[#CA165C] bg-white px-4 py-2 text-sm text-[#CA165C] transition-colors hover:bg-gray-50 sm:flex"
           style={F}
         >
           <Printer size={15} />
@@ -1848,7 +1817,7 @@ function StatementSection() {
       {/* Filter controls: تعداد نمایش (right) | از تاریخ | تا تاریخ (left) */}
       <div className="mb-5 grid grid-cols-2 items-end gap-4 sm:grid-cols-[100px_minmax(0,1fr)_minmax(0,1fr)]">
         {/* تعداد نمایش — first = visual right */}
-        <div className="col-span-2 flex w-[100px] flex-col gap-1.5 sm:col-span-1">
+        <div className="flex w-[100px] flex-col gap-1.5">
           <label className="text-right text-sm font-semibold text-[#6A7282]" style={F}>تعداد نمایش</label>
           <div className="relative">
             <button
@@ -1895,6 +1864,9 @@ function StatementSection() {
           </div>
         </div>
 
+        <button type="button" onClick={() => window.print()} className="flex h-11 items-center justify-center gap-2 justify-self-end rounded-xl border border-[#CA165C] bg-white px-4 text-sm text-[#CA165C] sm:hidden" style={F}>
+          <Printer size={15} aria-hidden="true" /><span>چاپ</span>
+        </button>
         {/* از تاریخ */}
         <div className="flex min-w-0 flex-col gap-1.5">
           <label className="text-right text-sm font-semibold" style={{ color: "#CA165C", ...F }}>از تاریخ</label>
@@ -2169,14 +2141,14 @@ function WalletSection() {
               className={`w-full rounded-xl border bg-white px-4 py-3.5 text-right text-sm font-normal text-[#6A7282] outline-none transition-colors placeholder:text-gray-400 focus-visible:bg-[#FCFCFD] focus-visible:ring-0 ${amountError ? "border-[#CA165C]" : "border-gray-200"}`}
               style={{ ...F, fontSize: 14, fontWeight: 400 }}
             />
-            <p className="mt-2 text-left text-sm font-normal text-[#CA165C]" style={F}>
+            <p className="mt-2 text-right text-sm font-normal text-[#CA165C] sm:text-left" style={F}>
               توجه: حداکثر مبلغ قابل شارژ ۴۰۰٬۰۰۰٬۰۰۰ تومان است.
             </p>
           </div>
 
           <fieldset className="mb-6 min-w-0">
             <legend className="mb-4 text-right text-sm font-semibold text-[#1E2939]" style={F}>انتخاب درگاه پرداخت</legend>
-            <div className="mx-auto grid w-full max-w-[520px] grid-cols-1 justify-items-center gap-3 px-2 sm:grid-cols-2 sm:px-3">
+            <div className="mx-auto grid w-3/4 max-w-[390px] grid-cols-1 justify-items-center gap-[9px] px-1.5 sm:grid-cols-2 sm:px-[9px]">
               {[
                 { key: "saman" as const, label: "بانک سامان", logo: samanLogo },
                 { key: "parsian" as const, label: "بانک پارسیان", logo: parsianLogo },
@@ -2185,21 +2157,21 @@ function WalletSection() {
                 return (
                   <label
                     key={gateway.key}
-                    className="flex min-h-[104px] w-full min-w-0 max-w-[240px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-3 transition-colors sm:gap-3 sm:px-3 sm:py-4"
+                    className="relative flex min-h-[156px] w-full min-w-0 max-w-[180px] cursor-pointer items-center justify-center rounded-[9px] border border-gray-200 bg-white px-[9px] pb-9 pt-3 transition-colors"
                   >
                     <input type="radio" name="wallet-payment-gateway" value={gateway.key} checked={active} onChange={() => handleGatewaySelect(gateway.key)} aria-label={gateway.label} className="peer sr-only" />
-                    <span className="flex min-w-0 items-center gap-2 sm:gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 bg-white sm:size-14">
-                        <ImageWithFallback src={gateway.logo} alt="" className="size-8 object-contain sm:size-11" />
-                      </span>
-                      <span className="min-w-0 break-words text-sm font-bold text-[#1E2939]" style={F}>{gateway.label}</span>
+                    <span className="flex size-15 shrink-0 items-center justify-center rounded-[9px] border border-gray-100 bg-white sm:size-[84px]">
+                      <ImageWithFallback src={gateway.logo} alt="" className="size-12 object-contain sm:size-[66px]" />
                     </span>
+                    <span className="absolute bottom-[9px] left-[9px] flex items-center gap-2 text-sm font-bold text-[#1E2939]" style={F}>
                     <span
                       aria-hidden="true"
                       data-gateway-indicator={gateway.key}
-                      className={`flex size-5 shrink-0 items-center justify-center rounded-[5px] border-2 border-[#CA165C] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#CA165C] ${active ? "bg-[#CA165C] text-white" : "bg-white"}`}
+                      className={`flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-[#CA165C] ${active ? "bg-[#CA165C] text-white" : "bg-white"}`}
                     >
                       {active && <Check size={14} strokeWidth={2.5} />}
+                    </span>
+                    <span>{gateway.label}</span>
                     </span>
                   </label>
                 );

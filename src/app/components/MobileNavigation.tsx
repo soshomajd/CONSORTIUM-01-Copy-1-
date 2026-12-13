@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet"
 import { ProfileMenuIcon } from "./ProfileMenuIcon"
+import { clearUser } from "./Header"
 import mobileProfileIcon from "@/assets/icons/mobile-nav-profile.svg"
 import mobileCartIcon from "@/assets/icons/mobile-nav-cart.svg"
 import mobileCategoriesIcon from "@/assets/icons/mobile-nav-categories.svg"
@@ -28,7 +29,7 @@ const accountLinks = [
   { key: "profile", title: "تنظیمات حساب کاربری", icon: User },
   { key: "orders", title: "سفارش‌ها", icon: ShoppingCart },
   { key: "notifs", title: "اعلانات", icon: Bell },
-  { key: "lists", title: "لیست‌ها", icon: ClipboardList },
+  { key: "lists", title: "لیست‌ها و علاقه‌مندی‌ها", icon: ClipboardList },
   { key: "quick", title: "سفارش سریع", icon: Zap },
   { key: "return", title: "ثبت درخواست مرجوعی", icon: RefreshCw },
   { key: "returns", title: "لیست درخواست‌های مرجوعی", icon: ClipboardList },
@@ -184,6 +185,10 @@ export function MobileNavigation({
                 <span>{title}</span>
               </button>
             ))}
+            <button type="button" style={{ color: "#CA165C", marginTop: 16 }} onClick={() => { clearUser(); onOpenChange(false); navigate('/login'); }}>
+              <ProfileMenuIcon section="logout" fallback={<User size={25} />} />
+              <span>خروج از حساب کاربری</span>
+            </button>
           </nav>
         </SheetContent>
       </Sheet>

@@ -62,9 +62,9 @@ export function CartPage() {
         </header>
 
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-32 text-center">
+          <div className="flex flex-col items-center justify-center py-16 text-center lg:py-32">
             <p className="mb-4 text-[15px] font-normal text-[#6A7282] sm:text-lg sm:text-gray-400" style={F}>سبد خرید شما خالی است</p>
-            <button onClick={() => navigate("/")} className="px-6 py-3 bg-[#CA165C] sm:bg-[#3d1a6e] text-white rounded-xl text-sm font-bold hover:bg-[#CA165C]/90 sm:hover:bg-[#2d1255] transition-colors" style={F}>
+            <button onClick={() => navigate("/")} className="px-6 py-3 bg-[#370080] lg:bg-[#3d1a6e] text-white rounded-xl text-sm font-bold hover:bg-[#370080]/90 lg:hover:bg-[#2d1255] transition-colors" style={F}>
               ادامه خرید
             </button>
           </div>

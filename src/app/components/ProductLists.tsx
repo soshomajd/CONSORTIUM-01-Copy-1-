@@ -8,6 +8,7 @@ import listIcon from "@/assets/icons/product-list.svg"
 import listActiveIcon from "@/assets/icons/product-list-selected.svg"
 import { showProductActionNotice } from "./ProductActionNotice"
 import { ProductCartControl } from "./ProductCartControl"
+import "./ProductLists.css"
 
 type ListProduct = { code: string; name: string; img: string; price?: number }
 type ProductList = { id: string; title: string; description: string; products: ListProduct[] }
@@ -73,7 +74,7 @@ export function ProductListButton({ product }: { product: ListProduct }) {
       </DialogTrigger>
       <DialogContent dir="rtl" style={F} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-[28px] border-gray-200 bg-white p-6 text-[15px] text-[#1E2939] sm:max-w-[460px] [&>button.absolute]:left-4 [&>button.absolute]:right-auto [&>button.absolute]:top-4 [&>button.absolute]:flex [&>button.absolute]:size-10 [&>button.absolute]:items-center [&>button.absolute]:justify-center [&>button.absolute]:text-[#CA165C] [&>button.absolute]:focus:ring-0 [&>button.absolute]:focus:ring-offset-0">
         <DialogHeader className={step === "success" ? "items-center gap-4 text-center sm:text-center" : "border-b border-gray-200 pb-4 pl-10 text-right sm:text-right"}>
-          {step === "success" && <span className="flex size-14 items-center justify-center rounded-2xl bg-[#370080]/5 text-[#370080]" aria-hidden="true"><CheckCircle size={28} strokeWidth={1.6} /></span>}
+          {step === "success" && <span className="flex size-14 items-center justify-center text-[#09A8A3]" aria-hidden="true"><CheckCircle size={28} strokeWidth={1.6} /></span>}
           <DialogTitle className="text-[16px] font-semibold">{step === "success" ? "با موفقیت ثبت شد." : step === "create" ? "لیست جدید" : "افزودن به لیست"}</DialogTitle>
         </DialogHeader>
         <DialogDescription className={step === "create" ? "sr-only" : `${step === "success" ? "text-center text-sm" : "text-right text-[15px]"} font-normal leading-7 text-[#6A7282]`}>
@@ -163,7 +164,7 @@ export function ProductListsSection() {
     {!current && <div className="mb-4 flex justify-end"><CreateProductListButton /></div>}
     {current && <div className="mb-4 flex justify-end"><button type="button" onClick={() => { setSelected(""); navigate("/profile?section=lists&view=mine", { preventScrollReset: true }) }} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[#CA165C] focus-visible:outline-2 focus-visible:outline-[#CA165C]"><ChevronRight size={16} aria-hidden="true" /><span>بازگشت به لیست‌های من</span></button></div>}
     {current && <div className="mb-5"><h2 className="font-semibold">{current.title}</h2>{current.description && <p className="mt-2 whitespace-pre-wrap break-words font-normal leading-7 text-[#6A7282]">{current.description}</p>}</div>}
-    {!current?.products.length ? <div className="rounded-2xl border border-gray-200 px-4 py-10 text-center"><List size={32} className="mx-auto mb-4 text-[#370080]" aria-hidden="true" /><p className="mb-5 text-[#6A7282]">{lists.length ? "هنوز کالایی در این لیست ثبت نشده است." : "هنوز لیستی نساخته‌اید."}</p><Link to="/products" className={`${primary} inline-flex items-center`}>{current ? "افزودن کالای جدید به لیست" : "مشاهده محصولات"}</Link></div> : <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{current.products.map(product => {
+    {!current?.products.length ? <div className="rounded-2xl border border-gray-200 px-4 py-10 text-center"><List size={32} className="mx-auto mb-4 text-[#370080]" aria-hidden="true" /><p className={`${current ? "mb-5" : "mb-0"} text-[#6A7282]`}>{lists.length ? "هنوز کالایی در این لیست ثبت نشده است." : "هنوز لیستی نساخته‌اید."}</p><Link to="/products" className={`${button} inline-flex items-center ${current ? "bg-[#CA165C] text-white" : "bg-transparent text-black"}`}>{current ? "افزودن کالای جدید به لیست" : "مشاهده محصولات"}</Link></div> : <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{current.products.map(product => {
       const price = product.price ?? (["6130", "6135"].includes(product.code) ? 1085000 : undefined)
       return <article key={product.code} dir="rtl" className="flex min-w-0 items-center gap-4 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
         <div className="min-w-0 flex-1 text-right">
