@@ -2,7 +2,7 @@ import { useState, type ComponentProps } from "react";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
 
 export function LogoutConfirmation({ open, onOpenChange, onConfirm }: { open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void }) {
-  return <ActionConfirmDialog open={open} onOpenChange={onOpenChange} title="خروج از حساب کاربری" message="آیا از خروج از حساب کاربری خود مطمئن هستید؟ در صورت وجود اطلاعات ثبت‌نشده در فرم، این اطلاعات ذخیره نخواهند شد." confirmLabel="بله، خارج می‌شوم" cancelLabel="ماندن در حساب کاربری" cancelOutlined onConfirm={() => {
+  return <ActionConfirmDialog open={open} onOpenChange={onOpenChange} title="خروج از حساب کاربری" message="با خروج از حساب کاربری برای ادامه خرید باید مجدد وارد شوید." confirmLabel="خروج از حساب" cancelLabel="انصراف" cancelOutlined onConfirm={() => {
     window.dispatchEvent(new Event("consortium:logout-confirmed"));
     onOpenChange(false);
     onConfirm();
