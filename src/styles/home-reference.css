@@ -261,7 +261,10 @@
   .storefront-header .home-header-row { grid-template-columns: 1fr auto; min-height: 46px; }
   .storefront-header .home-logo { width: 108px; }
   .storefront-header .home-login { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 7px; justify-self: end; color: var(--header-account-color, #370080) !important; min-height: 44px; }
-  .home-mobile-login-icon { display: block; }
+  .storefront-header { --header-search-color: #8A909C; }
+  .storefront-header .home-search input { border-color: #8A909C; }
+  .home-mobile-login-icon { display: block; color: #8A909C; }
+  .home-mobile-login-icon > span { display: block; width: 30px; height: 30px; background-color: currentColor; mask-repeat: no-repeat; mask-position: center; mask-size: contain; }
   .storefront-header .home-header-actions { display: none; }
   .storefront-header .home-mobile-search { margin-top: 4px; margin-bottom: 12px; }
   .storefront-header .home-search { max-width: none; }
@@ -312,6 +315,8 @@
 
 @media (max-width: 639px) {
   .storefront-account-drawer > button { color: #CA165C; }
-  .storefront-account-links[aria-label="منوی حساب کاربری"] button { font-size: 13px; padding-block: 8.333333px; min-height: 44px; }
+  .storefront-account-links[aria-label="منوی حساب کاربری"] button,
+  .storefront-site-drawer .storefront-account-links button { font-size: 13px; }
+  .storefront-account-links[aria-label="منوی حساب کاربری"] button { padding-block: 8.333333px; min-height: 44px; }
   .storefront-account-links[aria-label="منوی حساب کاربری"] button > :first-child { transform: scale(0.875); }
 }

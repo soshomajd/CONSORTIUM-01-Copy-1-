@@ -1,12 +1,17 @@
 import { Fragment, useState, useRef, useEffect, useId } from "react";
 import type * as React from "react";
-import { useNavigate, useLocation } from "react-router";
+import { Link, useNavigate, useLocation, useBlocker, useBeforeUnload } from "react-router";
+import { ActionConfirmDialog } from "@/app/components/ActionConfirmDialog";
+import { LogoutConfirmation } from "@/app/components/LogoutConfirmation";
+import "@/app/components/ProfileFilterTabs.css";
 import { ProductListsSection } from "@/app/components/ProductLists";
 import { ProfileMenuIcon } from "@/app/components/ProfileMenuIcon";
 import { ProfilePagination } from "@/app/components/ProfilePagination";
 import { ProfileQuantityStepper } from "@/app/components/ProfileQuantityStepper";
 import { OrderSearchField } from "@/app/components/OrderSearchField";
 import { OrderStatus } from "@/app/components/OrderStatus";
+import { ReturnImagePreview } from "@/app/components/ReturnImagePreview";
+import { AccountInfoField } from "@/app/components/AccountInfoField";
 import { ProductCartControl } from "@/app/components/ProductCartControl";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/app/components/ui/tabs";
 import {
@@ -594,7 +599,7 @@ function OrderCard({ order, showPay, onReturnSubmit, highlighted = false }: { or
             </div>
             {/* Buttons — left */}
             <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:self-auto">
-              <button className="inline-flex h-8 min-h-8 items-center justify-center rounded-lg px-[6px] py-[4.8px] sm:h-auto sm:min-h-11 text-xs font-medium sm:font-bold transition-colors sm:px-[9.6px] sm:py-[6px] sm:text-sm" style={{ backgroundColor: "#ffffff", color: "#370080", border: "1.5px solid #370080", ...F }}>مشاهده صورتحساب</button>
+              <button className="inline-flex h-8 min-h-8 items-center justify-center rounded-lg px-[6px] py-[4.8px] sm:h-auto sm:min-h-11 text-xs font-medium sm:font-bold transition-colors sm:px-[9.6px] sm:py-[6px] sm:text-sm bg-white" style={{ color: "#370080", border: "1.5px solid #370080", ...F }}>مشاهده صورتحساب</button>
               {order.status === "delivered" && (
                 <button onClick={() => { setSurveyOpen(open => !open); setReturnOpen(false); }}
                   className="inline-flex h-8 min-h-8 items-center justify-center rounded-lg px-[6px] py-[4.8px] sm:h-auto sm:min-h-11 text-xs font-medium sm:font-bold transition-colors sm:px-[9.6px] sm:py-[6px] sm:text-sm"
@@ -671,7 +676,7 @@ function OrdersSection({ returnRequests, onReturnSubmit }: { returnRequests: Ret
       <div className="mb-6 flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">
         {orderTabs.map(({ key, label, count }) => (
           <button key={key} data-order-filter aria-pressed={activeTab === key} onClick={() => { setActiveTab(key); setPage(1); }}
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[15px] font-semibold transition-all sm:gap-1.5 sm:px-3 sm:py-2 ${activeTab === key ? "border-[#CA165C] bg-white text-[#CA165C]" : "border-transparent bg-[#370080]/20 text-[#370080]"}`}
+            className={`profile-filter-tab flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[15px] font-semibold sm:gap-1.5 sm:px-3 sm:py-2 ${activeTab === key ? "border-[#CA165C] bg-white text-[#CA165C]" : "border-transparent bg-[#370080]/20 text-[#370080]"}`}
             style={F}>
             {label}
             <span className="flex h-4 w-4 items-center justify-center rounded-full text-[9px] sm:h-5 sm:w-5 sm:text-xs"
@@ -792,7 +797,7 @@ function NotificationsSection() {
           <button
             key={key}
             onClick={() => { setActiveTab(key); setPage(1); }}
-            className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[15px] font-semibold transition-all sm:px-3 sm:py-2 ${activeTab === key ? "border-[#CA165C] bg-white text-[#CA165C]" : "border-transparent bg-[#370080]/20 text-[#370080]"}`}
+            className={`profile-filter-tab shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[15px] font-semibold sm:px-3 sm:py-2 ${activeTab === key ? "border-[#CA165C] bg-white text-[#CA165C]" : "border-transparent bg-[#370080]/20 text-[#370080]"}`}
             style={F}
           >
             {label}
@@ -882,9 +887,9 @@ function QuickOrderSection() {
   const [search, setSearch] = useState("");
   const [onlyStock, setOnlyStock] = useState(false);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [brandsOpen, setBrandsOpen] = useState(true);
+  const [brandsOpen, setBrandsOpen] = useState(false);
   const [expandedBrands, setExpandedBrands] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(quickOrderBrands.map(brand => [brand.key, true])));
+    Object.fromEntries(quickOrderBrands.map(brand => [brand.key, false])));
   const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
@@ -971,8 +976,8 @@ function QuickOrderSection() {
               <Search size={16} className="shrink-0 text-[#6A7282]" aria-hidden="true" />
               <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} type="search" aria-label="جستجو در نام یا کد طرح" placeholder="جستجو در نام یا کد طرح" className="h-full w-full min-w-0 flex-1 bg-transparent text-right text-sm font-normal leading-6 text-[#6A7282] outline-none placeholder:text-[#6A7282]" style={{ ...F, fontSize: 14 }} />
             </div>
-            <label htmlFor="quick-only-stock" className="flex min-h-8 shrink-0 cursor-pointer items-center gap-2 self-end sm:self-auto" style={F}>
-              <span className="text-[13px] font-semibold text-[#CA165C]">فقط موجودها</span>
+            <label htmlFor="quick-only-stock" className="group flex min-h-8 shrink-0 cursor-pointer items-center gap-2 self-end sm:self-auto" style={F}>
+              <span className="text-[13px] font-semibold text-[#CA165C] transition-colors duration-200 ease-out group-hover:text-[#D5457D] motion-reduce:transition-none">فقط موجودها</span>
               <button
                 id="quick-only-stock"
                 type="button"
@@ -1015,7 +1020,7 @@ function QuickOrderSection() {
                       <bdi dir="ltr" className="block whitespace-nowrap sm:inline">{p.id.replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</bdi>
                     </th>
                     <td className="px-0.5 py-2.5 sm:px-2 sm:py-3.5">
-                      <ProfileQuantityStepper value={quantities[p.id] ?? 0} tone="pink" showValueBorder={false} compactSpacing label={p.name} onChange={quantity => {
+                      <ProfileQuantityStepper value={quantities[p.id] ?? 0} tone="pink" showValueBorder={false} compactSpacing editable label={p.name} onChange={quantity => {
                         const difference = quantity - (quantities[p.id] ?? 0);
                         setQty(p.id, quantity);
                         if (p.inStock) addToCart(difference);
@@ -1071,7 +1076,7 @@ function SavedListsSection() {
     <div className="mb-5 h-px bg-gray-200" />
     <Tabs dir="rtl" value={view} onValueChange={changeView} className={view === "favorites" ? "gap-[60px]" : "gap-5"}>
       <TabsList aria-label="بخش‌های لیست‌ها" className="flex h-auto w-fit max-w-full justify-start gap-1.5 bg-transparent p-0 sm:gap-2">
-        {[{ value: "favorites", label: "لیست علاقه‌مندی‌ها" }, { value: "mine", label: "لیست‌های من" }].map(tab => <TabsTrigger key={tab.value} value={tab.value} className="h-auto flex-none shrink-0 whitespace-nowrap rounded-full border border-transparent bg-[#370080]/20 px-2.5 py-1.5 text-[15px] font-semibold leading-normal text-[#370080] shadow-none transition-all data-[state=active]:border-[#CA165C] data-[state=active]:bg-white data-[state=active]:text-[#CA165C] focus-visible:ring-[#CA165C]/20 sm:px-3 sm:py-2">{tab.label}</TabsTrigger>)}
+        {[{ value: "favorites", label: "لیست علاقه‌مندی‌ها" }, { value: "mine", label: "لیست‌های من" }].map(tab => <TabsTrigger key={tab.value} value={tab.value} className="profile-filter-tab h-auto flex-none shrink-0 whitespace-nowrap rounded-full border border-transparent bg-[#370080]/20 px-2.5 py-1.5 text-[15px] font-semibold leading-normal text-[#370080] shadow-none transition-all data-[state=active]:border-[#CA165C] data-[state=active]:bg-white data-[state=active]:text-[#CA165C] focus-visible:ring-[#CA165C]/20 sm:px-3 sm:py-2">{tab.label}</TabsTrigger>)}
       </TabsList>
       <TabsContent value="favorites" forceMount className="min-w-0 data-[state=inactive]:hidden"><WishlistSection embedded /></TabsContent>
       <TabsContent value="mine" className="min-w-0"><ProductListsSection /></TabsContent>
@@ -1091,9 +1096,10 @@ function WishlistSection({ embedded = false }: { embedded?: boolean }) {
       <div className="h-px bg-gray-100 mb-5" /></>}
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <Heart size={40} className="text-gray-200 mb-3" />
-          <p className="text-gray-400 text-sm" style={F}>لیست علاقه‌مندی‌های شما خالی است</p>
+        <div className="flex min-h-[196px] flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-4 py-10 text-center" style={F}>
+          <List size={32} className="mb-4 text-[#370080]" aria-hidden="true" />
+          <p className="text-sm font-normal leading-7 text-[#6A7282]">هنوز هیچ کالایی به لیست علاقه مندی ها اضافه نشده است.</p>
+          <Link to="/products" className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#370080]">مشاهده محصولات</Link>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1251,9 +1257,9 @@ function ReturnImageUploadBox({ receipt = false, disabled = false, onFilesChange
 
   return (
     <div className="flex min-w-0 flex-col gap-2" style={F}>
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-dashed border-[#CA165C] bg-white px-4 py-[51.2px] text-center">
+    <div className="group/return-upload flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-dashed border-[#CA165C] bg-white px-4 py-[51.2px] text-center transition-colors duration-200 ease-out hover:border-[#D5457D] motion-reduce:transition-none">
       <input id={inputId} type="file" multiple={!receipt} disabled={disabled} accept="image/png,image/jpeg" onChange={handleImageChange} aria-invalid={Boolean(displayError)} aria-describedby={displayError ? `${inputId}-error` : undefined} className="peer sr-only" />
-      <label htmlFor={inputId} className="flex cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-[#CA165C] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#CA165C] peer-disabled:cursor-wait peer-disabled:opacity-50">
+      <label htmlFor={inputId} className="flex cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-[#CA165C] transition-colors duration-200 ease-out group-hover/return-upload:text-[#D5457D] motion-reduce:transition-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#CA165C] peer-disabled:cursor-wait peer-disabled:opacity-50">
         <span aria-hidden="true">↑</span><span>{title}</span>
       </label>
       <span className="text-[13px] leading-5 text-gray-400">{receipt ? "فرمت‌های مجاز PNG و JPG — حداکثر حجم ۵ مگابایت" : "فرمت‌های مجاز PNG و JPG — حداکثر حجم هر تصویر ۵ مگابایت"}</span>
@@ -1298,7 +1304,7 @@ function ReturnRequestItemRow({ item, onRemove, onQuantityChange }: { item: Retu
         </div>
       </td>
       <td className="px-1 py-3 text-center align-middle sm:px-4">
-        <ProfileQuantityStepper value={item.qty} min={1} tone="pink" showValueBorder={false} compactSpacing label={item.product.name} onChange={onQuantityChange} />
+        <ProfileQuantityStepper value={item.qty} min={1} tone="pink" showValueBorder={false} compactSpacing editable label={item.product.name} onChange={onQuantityChange} />
       </td>
       <td className="px-2 py-3 text-center align-middle">
         <button type="button" onClick={onRemove} aria-label={`حذف ردیف ${item.product.name}`} className="min-h-8 rounded-lg border border-[#CA165C] bg-[#CA165C] px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-[#D5457D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA165C] sm:px-3 sm:text-sm">
@@ -1309,7 +1315,7 @@ function ReturnRequestItemRow({ item, onRemove, onQuantityChange }: { item: Retu
   );
 }
 
-function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: ReturnRequest) => void; onViewRequests?: () => void }) {
+function ReturnRequestSection({ onSubmit, onViewRequests, onDirtyChange }: { onSubmit: (req: ReturnRequest) => void; onViewRequests?: () => void; onDirtyChange: (dirty: boolean) => void }) {
   const [search, setSearch] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [items, setItems] = useState<ReturnItem[]>([]);
@@ -1328,6 +1334,9 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLDivElement>(null);
   const shippingDropRef = useRef<HTMLDivElement>(null);
+  const dirty = items.length > 0 || search.trim().length > 0 || Boolean(shippingMethod) || hasProductImages || hasShippingReceipt;
+  useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -1533,8 +1542,8 @@ function ReturnRequestSection({ onSubmit, onViewRequests }: { onSubmit: (req: Re
           disabled={isSubmitting || items.length === 0 || !shippingMethod}
           aria-busy={isSubmitting}
           aria-label={isSubmitting ? "در حال بررسی درخواست مرجوعی" : "ثبت درخواست مرجوعی"}
-          className={`inline-flex min-h-11 min-w-48 items-center justify-center px-8 py-3 rounded-xl text-white text-sm font-black transition-colors ${items.length === 0 || !shippingMethod ? "bg-gray-300 cursor-not-allowed" : ""}`}
-          style={{ ...(items.length > 0 && shippingMethod ? { backgroundColor: "#370080" } : {}), ...F }}
+          className={`inline-flex min-h-11 min-w-48 items-center justify-center px-8 py-3 rounded-xl text-white text-sm font-black transition-colors duration-200 ease-out motion-reduce:transition-none ${items.length === 0 || !shippingMethod ? "bg-gray-300 cursor-not-allowed" : "bg-[#370080] enabled:hover:bg-[#4B1A8D]"}`}
+          style={F}
         >
           {isSubmitting ? <RefreshCw size={20} className="animate-spin text-white" aria-hidden="true" /> : "ثبت درخواست مرجوعی"}
         </button>
@@ -1585,15 +1594,13 @@ function ReturnRequestImages({ request }: { request: ReturnRequest }) {
       <div className="min-w-0">
         <p className="mb-1 min-h-10 text-[13px] font-normal leading-5 sm:text-sm text-[#6A7282] sm:mb-2 sm:min-h-0 sm:leading-6">رسید باربری</p>
         <div data-return-receipt className="w-full max-w-[240px] rounded-2xl border border-gray-200 bg-white p-[5.333px] shadow-sm sm:p-3">
-          <div className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-gray-200">
-            <ImageWithFallback src={previews.receipt ?? roll2} alt="رسید باربری" className="h-full w-full object-cover" />
-          </div>
+          <ReturnImagePreview src={previews.receipt ?? roll2} alt="رسید باربری" />
         </div>
       </div>
       <div className="min-w-0">
         <p className="mb-1 min-h-10 text-[13px] font-normal leading-5 sm:text-sm text-[#6A7282] sm:mb-2 sm:min-h-0 sm:leading-6">تصویر کالای مرجوعی</p>
         <div data-return-product-image className={`grid w-full max-w-[240px] gap-2 rounded-2xl border border-gray-200 bg-white p-[5.333px] shadow-sm sm:p-3 ${productImages.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-          {productImages.map((src, index) => <div key={src} className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-gray-200"><ImageWithFallback src={src} alt={`تصویر کالای مرجوعی ${fmt(index + 1)}`} className="h-full w-full object-cover" /></div>)}
+          {productImages.map((src, index) => <ReturnImagePreview key={src} src={src} alt={`تصویر کالای مرجوعی ${fmt(index + 1)}`} />)}
         </div>
       </div>
     </div>
@@ -1694,7 +1701,7 @@ function ReturnListSection({ requests, embedded = false }: { requests: ReturnReq
                                       </div>
                                     </td>
                                     <td className="px-1 py-3 text-center align-middle sm:px-4">
-                                      <span data-return-item-quantity className="inline-block whitespace-nowrap rounded-lg border border-[#CA165C] bg-white px-1.5 py-1 text-xs font-light leading-5 text-[#CA165C] sm:px-2">{fmt(item.qty)} عدد</span>
+                                      <span data-return-item-quantity style={{ fontWeight: 300 }} className="inline-block whitespace-nowrap rounded-lg border border-[#CA165C] bg-white px-1.5 py-1 text-xs font-light leading-5 text-[#CA165C] sm:px-2">{fmt(item.qty)} عدد</span>
                                     </td>
                                     <td className="px-1 py-3 text-center align-middle text-xs font-medium text-[#1E2939] [overflow-wrap:anywhere] sm:px-4 sm:text-sm">
                                       {item.product.unitPrice !== undefined ? <>{fmt(item.product.unitPrice)} <span className="block text-[10px] sm:inline sm:text-xs">تومان</span></> : "—"}
@@ -2157,7 +2164,7 @@ function WalletSection() {
                 return (
                   <label
                     key={gateway.key}
-                    className="relative flex min-h-[156px] w-full min-w-0 max-w-[180px] cursor-pointer items-center justify-center rounded-[9px] border border-gray-200 bg-white px-[9px] pb-9 pt-3 transition-colors"
+                    className="relative flex min-h-[156px] w-full min-w-0 max-w-[180px] cursor-pointer items-center justify-center rounded-[18px] border border-gray-200 bg-white px-[9px] pb-9 pt-3 transition-colors"
                   >
                     <input type="radio" name="wallet-payment-gateway" value={gateway.key} checked={active} onChange={() => handleGatewaySelect(gateway.key)} aria-label={gateway.label} className="peer sr-only" />
                     <span className="flex size-15 shrink-0 items-center justify-center rounded-[9px] border border-gray-100 bg-white sm:size-[84px]">
@@ -2225,7 +2232,7 @@ function WalletSection() {
                 type="button"
                 onClick={() => setShowNewCardInput(value => !value)}
                 aria-expanded={showNewCardInput}
-                className="flex items-center gap-1.5 text-[15px] font-normal text-[#6A7282]"
+                className="flex items-center gap-1.5 text-[15px] font-normal text-[#6A7282] transition-colors duration-200 ease-out hover:text-black motion-reduce:transition-none"
                 style={F}
               >
                 <span aria-hidden="true">+</span>
@@ -4163,6 +4170,18 @@ export function ProfilePage() {
     else if (section && menuItems.some(item => item.key === section)) setActive(section);
   }, [location.search]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [returnDirty, setReturnDirty] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const confirmedLogout = useRef(false);
+  useEffect(() => {
+    const allowLogout = () => { confirmedLogout.current = true; };
+    window.addEventListener("consortium:logout-confirmed", allowLogout);
+    return () => window.removeEventListener("consortium:logout-confirmed", allowLogout);
+  }, []);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => active === "return" && returnDirty && !confirmedLogout.current && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
+  useBeforeUnload(event => {
+    if (active === "return" && returnDirty && !confirmedLogout.current) { event.preventDefault(); event.returnValue = ""; }
+  });
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -4191,15 +4210,17 @@ export function ProfilePage() {
 
   const handleMenu = (key: string) => {
     setSidebarOpen(false);
-    if (key === "logout") { clearUser(); navigate("/login"); return; }
-    if (key === "lists") { setActive("lists"); navigate("/profile?section=lists"); return; }
-    setActive(key);
+    if (key === "logout") { setLogoutOpen(true); return; }
+    if (key === "lists") { navigate("/profile?section=lists"); return; }
+    navigate(`/profile?section=${key}`);
   };
 
   const activeLabel = menuItems.find(m => m.key === active)?.label ?? "";
 
   return (
     <div id="profile-page" dir="rtl" className="min-w-0 bg-[#ffffff]" style={F}>
+    <ActionConfirmDialog open={blocker.state === "blocked"} onOpenChange={open => { if (!open && blocker.state === "blocked") blocker.reset(); }} title="خروج از صفحه" message="در صورت خروج از این صفحه، تمام اطلاعات وارد شده از بین خواهد رفت. آیا مطمئن هستید؟" confirmLabel="بله، خارج می‌شوم" cancelLabel="ماندن در صفحه" onConfirm={() => { if (blocker.state === "blocked") blocker.proceed(); }} />
+    <LogoutConfirmation open={logoutOpen} onOpenChange={setLogoutOpen} onConfirm={() => { clearUser(); navigate("/login"); }} />
     <style>{`
       @media (max-width: 639px) {
         #profile-content input, #profile-content textarea, #profile-content select { font-size: 16px; min-width: 0; }
@@ -4302,21 +4323,17 @@ export function ProfilePage() {
                   <div className="flex flex-col gap-5">
                     <div className="grid grid-cols-2 gap-3 sm:gap-5">
                       <div className="flex min-w-0 flex-col gap-2">
-                        <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>نام :</label>
-                        <div className="break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282]" style={F}>کاربر</div>
+                        <AccountInfoField label="نام :" value="کاربر" />
                       </div>
                       <div className="flex min-w-0 flex-col gap-2">
-                        <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>نام خانوادگی :</label>
-                        <div className="break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282]" style={F}>سایت</div>
+                        <AccountInfoField label="نام خانوادگی :" value="سایت" />
                       </div>
                     </div>
                     <div className="flex flex-col gap-2">
-                      <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>تلفن همراه :</label>
-                      <div className="rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm font-normal text-[#6A7282]" dir="ltr" style={F}>0910000000</div>
+                      <AccountInfoField label="تلفن همراه :" value="0910000000" dir="ltr" />
                     </div>
                     <div className="flex flex-col gap-2">
-                      <label className="text-right text-sm font-semibold text-[#1E2939]" style={F}>آدرس :</label>
-                      <div className="min-h-11 whitespace-normal break-words rounded-xl border border-gray-200 bg-[#FCFCFD]/50 px-3 py-2.5 text-right text-sm leading-7 font-normal text-[#6A7282]" style={F}>اینجا باید آدرس تفصیلی مشتری درج شود.</div>
+                      <AccountInfoField label="آدرس :" value="اینجا باید آدرس تفصیلی مشتری درج شود." multiline />
                     </div>
                   </div>
                 </div>
@@ -4329,7 +4346,7 @@ export function ProfilePage() {
             {active === "notifs"   && <NotificationsSection />}
             {active === "lists" && <SavedListsSection />}
             {active === "quick"    && <QuickOrderSection />}
-            {active === "return"    && <ReturnRequestSection onSubmit={handleReturnSubmit} onViewRequests={() => setActive("returns")} />}
+            {active === "return"    && <ReturnRequestSection onDirtyChange={setReturnDirty} onSubmit={handleReturnSubmit} onViewRequests={() => setActive("returns")} />}
             {active === "returns"   && <ReturnListSection requests={returnRequests} />}
             {active === "statement" && <StatementSection />}
             {active === "wallet"    && <WalletSection />}

@@ -5,6 +5,7 @@ import { useReducedMotion } from "motion/react"
 import { Search, X, ChevronLeft } from "lucide-react"
 import { getCartCount } from "@/app/lib/cart"
 import { MobileNavigation } from "./MobileNavigation"
+import { LogoutButton } from "./LogoutConfirmation"
 import { getCart } from "@/app/store/cart"
 import {
   Popover,
@@ -174,7 +175,7 @@ export function Header() {
             <div className="home-desktop-search">{search}</div>
             <div className="home-login">
               <Link to="/profile?section=notifs" aria-label="اعلانات حساب کاربری" className="home-mobile-login-icon">
-                <img src={notificationIcon} alt="" width={30} height={30} />
+                <span aria-hidden="true" style={{ maskImage: `url("${notificationIcon}")`, WebkitMaskImage: `url("${notificationIcon}")` }} />
               </Link>
               {user ? (
                 <Popover open={accountOpen} onOpenChange={setAccountOpen}>
@@ -183,7 +184,7 @@ export function Header() {
                   </PopoverTrigger>
                   <PopoverContent align="center" sideOffset={12} collisionPadding={12} dir="rtl" aria-label="منوی حساب کاربری" className="header-account-menu w-[106px] rounded-xl border-gray-200 bg-white px-4 py-2 text-center text-[15px] font-normal text-[#1E2939] shadow-[0_4px_20px_rgba(0,0,0,0.08)]" style={{ fontFamily: "'Vazirmatn', sans-serif" }}>
                     <Link to="/profile?section=profile" onClick={() => setAccountOpen(false)} className="block border-b border-gray-200 py-3 whitespace-nowrap text-[#1E2939] hover:text-[#1E2939] focus-visible:outline-2 focus-visible:outline-[#370080]">پنل مشتری</Link>
-                    <button type="button" onClick={() => { clearUser(); setAccountOpen(false); navigate("/login"); }} className="w-full py-3 text-[#CA165C] hover:text-[#CA165C] focus-visible:outline-2 focus-visible:outline-[#370080]">خروج</button>
+                    <LogoutButton onConfirm={() => { clearUser(); setAccountOpen(false); navigate("/login"); }} className="w-full py-3 text-[#CA165C] hover:text-[#CA165C] focus-visible:outline-2 focus-visible:outline-[#370080]">خروج</LogoutButton>
                   </PopoverContent>
                 </Popover>
               ) : <Link to="/login" className="home-account-label">کاربر سایت</Link>}

@@ -16,6 +16,7 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet"
 import { ProfileMenuIcon } from "./ProfileMenuIcon"
 import { clearUser } from "./Header"
+import { LogoutButton } from "./LogoutConfirmation"
 import mobileProfileIcon from "@/assets/icons/mobile-nav-profile.svg"
 import mobileCartIcon from "@/assets/icons/mobile-nav-cart.svg"
 import mobileCategoriesIcon from "@/assets/icons/mobile-nav-categories.svg"
@@ -185,10 +186,10 @@ export function MobileNavigation({
                 <span>{title}</span>
               </button>
             ))}
-            <button type="button" style={{ color: "#CA165C", marginTop: 16 }} onClick={() => { clearUser(); onOpenChange(false); navigate('/login'); }}>
+            <LogoutButton style={{ color: "#CA165C", marginTop: 16 }} onConfirm={() => { clearUser(); onOpenChange(false); navigate('/login'); }}>
               <ProfileMenuIcon section="logout" fallback={<User size={25} />} />
               <span>خروج از حساب کاربری</span>
-            </button>
+            </LogoutButton>
           </nav>
         </SheetContent>
       </Sheet>

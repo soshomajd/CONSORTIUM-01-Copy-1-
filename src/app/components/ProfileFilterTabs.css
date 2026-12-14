@@ -1,0 +1,24 @@
+.profile-filter-tab {
+  position: relative;
+  isolation: isolate;
+}
+
+.profile-filter-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .profile-filter-tab:hover::before { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-filter-tab::before { transition: none; }
+}
